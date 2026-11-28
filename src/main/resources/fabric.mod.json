@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "jei_todolist",
+  "version": "${version}",
+  "name": "JEI for todoList",
+  "description": "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。\nGenerate todoList collect tasks from JEI recipe screens.",
+  "authors": ["xiaoyu"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": [
+    "jei_todolist.mixins.json"
+  ],
+  "entrypoints": {
+    "jei_mod_plugin": ["com.todolist.jei.JeiTodoListPlugin"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.11",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "jei": ">=15.38.0"
+  },
+  "suggests": {
+    "todolist": "*"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "gui.jei_todolist.button.generate_todo": "生成待办列表任务",
+  "gui.jei_todolist.button.generate_todo": "生成待办列表任务",
+  "gui.jei_todolist.button.quantity_current": "目标数量 %s（可通过滚轮、上下箭头、数字键进行调整）",
+  "gui.jei_todolist.task.collect": "收集 %s ×%s",
+  "gui.jei_todolist.task.tag_note": "该配方材料存在多种可选物品（标签输入），当前按配方界面所显示物品记录；如需更换，可在待办界面编辑该任务的触发目标。",
+  "gui.jei_todolist.message.saved": "已生成 %s 条待办任务",
+  "gui.jei_todolist.message.saved_clip": "未检测到待办列表主模组，导入命令已复制到剪贴板",
+  "gui.jei_todolist.message.no_output": "该配方没有产物物品。",
+  "gui.jei_todolist.message.write_failed": "导入文件写入失败：%s"
+}

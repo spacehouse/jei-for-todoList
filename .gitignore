@@ -1,0 +1,16 @@
+.gradle/
+build/
+out/
+classes/
+run/
+remappedSrc/
+
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+bin/
+.classpath
+.project
+.settings/

@@ -1,0 +1,11 @@
+{
+  "gui.jei_todolist.button.generate_todo": "Generate todoList tasks",
+  "gui.jei_todolist.button.generate_todo": "Generate todoList tasks",
+  "gui.jei_todolist.button.quantity_current": "Target quantity %s (adjust via scroll wheel, up/down arrows, number keys)",
+  "gui.jei_todolist.task.collect": "Collect %s ×%s",
+  "gui.jei_todolist.task.tag_note": "This recipe input accepts multiple items (tag). The task records the item shown in the recipe GUI; edit the task's trigger target in the todo UI to change it.",
+  "gui.jei_todolist.message.saved": "Generated %s tasks",
+  "gui.jei_todolist.message.saved_clip": "Main todoList mod not detected; import command copied to clipboard",
+  "gui.jei_todolist.message.no_output": "This recipe has no output item.",
+  "gui.jei_todolist.message.write_failed": "Failed to write import file: %s"
+}
