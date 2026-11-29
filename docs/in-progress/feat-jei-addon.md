@@ -1,6 +1,6 @@
 # 设计方案（进行中）：JEI 附属模组 jei-for-todolist
 
-> 状态：🚧 进行中（2026-11-28 立项；MVP 交互已定稿并实机验证，版本 0.1.0 尚未发布）
+> 状态：🚧 进行中（2026-11-28 立项；MVP 交互已定稿并实机验证，首个发布版本 1.0.0 尚未发布）
 > 对应 TODO.md 条目：进行中「JEI 配方界面『生成待办列表任务』MVP」
 > 与主仓库同名文档的分工：主仓库 `todoList/docs/in-progress/feat-jei-addon.md`
 > （[GitHub](https://github.com/spacehouse/todoList/blob/1.20.1/docs/in-progress/feat-jei-addon.md)）记录立项评审（需求准入三问）、方案决策与逐轮实机验证过程，是**过程记录的权威出处**；
@@ -12,7 +12,7 @@
 
 - 作用：在任意模组的 JEI 配方界面一键生成 todoList 收集任务。跨模组的配方索引由 JEI 提供，补上主模组材料反推只覆盖原版 7 类配方的缺口。
 - 目标平台：MC 1.20.1 / Fabric / Java 17；modid `jei_todolist`，包 `com.todolist.jei`，许可证 MIT（随主模组）。
-- MVP 范围：单条配方 → 目标物 + 直接材料各一条「收集」任务；仅个人任务；JEI 先行，EMI 后接。
+- MVP 范围：单条配方 → 目标物 + 直接材料各一条「收集」任务；仅个人任务；只做 JEI，EMI 不在本附属范围。
 - 投入对照（上限见主仓库文档 §0.3）：生产代码 9 个 Java 文件约 750 行，未超「≤ 1,000 行 / ≤ 15 文件」；实机验证共 6 轮（首验 + 五轮反馈迭代），超出立项时「≤ 3 轮」的预算，超出部分均为用户反馈驱动的交互调整。
 
 ## 2. 方案决策与落地状态
@@ -21,11 +21,11 @@
 
 | # | 决策项 | 立项结论 | 落地状态 |
 |---|---|---|---|
-| 1 | 落库通道 | C 双通道：附属唯一产物是任务导入格式 JSON；主模组在场时内存直调导入服务，不在场时落文件走命令 | **部分落地**：已实现「覆盖写固定文件 + 直发导入命令」的直通通道和剪贴板兜底；内存直调（不落盘）未做。直通通道受命令权限与同 JVM 两项限制，见 §7、§8 |
-| 2 | 首选集成 | JEI 先行，EMI 后接 | 已落地：JEI 15.38+ 的 `addRecipeButtonFactory` 通道，适用于任意模组的配方界面 |
+| 1 | 落库通道 | C 双通道：附属唯一产物是任务导入格式 JSON；主模组在场时内存直调导入服务，不在场时落文件走命令 | **待切换**：当前实现仍是「覆盖写固定文件 + 直发导入命令」加剪贴板兜底，1.0.0 计划切到网络包。主模组的导入网络包已于 2026-11-29 完成（`TaskImportPackets` / `ClientImportSupport`），接入计划见 `ROADMAP.md` §5 P0；原内存直调方案已废弃 |
+| 2 | 首选集成 | JEI 先行，EMI 后接 | **改为只做 JEI**：EMI 不在本附属实现（2026-11-29 决定）。JEI 侧已落地 15.38+ 的 `addRecipeButtonFactory` 通道，适用于任意模组的配方界面 |
 | 3 | 目标平台 | 1.20.1 / Fabric，Java 17 | 已落地 |
 | 4 | 入口形态 | JEI 配方界面加按钮，不影响主模组现有功能 | 已落地：单按钮 + 悬停调整数量；附属与主模组零编译耦合，只靠命令与文件交接 |
-| 5 | 团队项目 | v1 不做，等导入格式 v2 的团队作用域 | 未做（按计划） |
+| 5 | 团队项目 | v1 不做，等导入格式 v2 的团队作用域 | **前置已具备**：主模组导入格式 v2（`scope: "team"` + 项目选择器）与导入网络包均已就绪，协议不随作用域变化；附属侧需要项目选择 UI 与权限提示，本轮不排期 |
 
 ## 3. 源码结构
 
@@ -82,7 +82,8 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 合并：跨槽位的同物品合并求和（主模组 E11 语义）。
 - 任务树：目标任务（`id=target`，根任务）+ 每种材料一条子任务（`id=m0…`，`parentId=target`）；标题为 `收集 [item:<物品ID>] ×<数量>`；触发器一律 `ITEM_COLLECT`（E12 语义）。
 - 数量语义是「按该配方做 N 次」：目标数量 = 单次产出 × N，材料数量 = 合计消耗 × N。
-- tag 多候选输入（如箱子可由任意木板合成）：按 JEI 当前显示的变体记录（所见即所得），并给该材料任务的 `description` 附说明。
+- tag 多候选输入（如箱子可由任意木板合成）：**现状**按 JEI 当前显示的变体记录（所见即所得），并给该材料任务的 `description` 附说明。主模组已支持 tag 级目标（`TriggerTarget` 的 `#tag`），且 JEI 的 `IRecipeSlotView#getTagKey()` 可取到标签，计划改为生成 `#namespace:path` 目标并去掉说明文案，见 `TODO.md`。
+- NBT 变体（如药水、附魔书）：**现状**同样按所见物品记录，但只写裸 ID。计划改为按配方给出的物品栈生成 `id{nbt}`（不筛选 NBT 键），标题用 `[item:id{nbt}]`，见 `TODO.md`。
 - 上限：单批最多 500 条（含目标任务），与主模组 `TaskImporter.MAX_TASKS` 一致。
 
 示例（箱子 ×1，木板为 tag 输入；字段顺序与代码一致，中文标题取决于客户端语言）：
@@ -125,16 +126,29 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 提示用原版系统 Toast（`SystemToast.multiline`，token 借用 `PERIODIC_NOTIFICATION`）：渲染在 Screen 之上、自动消失、不进聊天记录。
 - 落库位置：`/todo import` 不带项目参数时，任务落入玩家当前激活的个人项目；激活项目不是个人项目时回退到默认个人项目（主仓库 `CommandBootstrap#resolveProjectIdForCommandTaskAdd`）。
 
+### 7.1 目标形态：接入主模组导入网络包（待实现）
+
+主模组 2026-11-29 已在 1.20.1 主线完成导入网络包，附属计划把下面这条作为主通道：
+
+- 客户端 API：`ClientImportSupport.isAvailable()` / `requestImport(json, projectSelector)` / `addReceiptListener`；附属不自行编码包。
+- 通道：`todolist:import_tasks`、`todolist:import_tasks_chunked`、`todolist:import_tasks_result`。
+- 上限：JSON 5 MiB、500 条；编码后超过 28000 字节自动分块。
+- 权限：不检查命令权限，任何玩家可写自己的个人任务桶；服务端仍校验项目归属。
+- 回执：结果码 + 计数（`ok` / `validation_failed` / `project_not_found` / `project_not_personal` / `project_not_allowed` / `storage_failed` 等），文案由附属映射。
+- 兜底：主模组缺席、版本低于 1.4.4 或通道不可用时，回退 §7 的「文件 + 命令 / 剪贴板」。
+- Forge 约束：主模组的 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，Forge 上只能调用 `ClientImportSupport`；因此附属对主模组有编译期依赖（`modCompileOnly`），调用须隔离在独立桥接类里。
+
 ## 8. 已知限制
 
-第 1、2 条是 2026-11-29 的代码走查结论（附属源码 + 主仓库 `CommandBootstrap`），尚未实机验证；其余来自实机记录。
+第 1、2 条是 2026-11-29 的代码走查结论（附属源码 + 主仓库 `CommandBootstrap`），尚未实机验证；主模组的导入网络包完成后，这两条改由「接入导入包」（`ROADMAP.md` §5 P0）解决，切换前仍然存在。其余来自实机记录。
 
-1. **直通导入依赖命令权限**。`/todo import` 是主模组的 EDIT 类命令，要求 OP（权限等级 ≥ 2）或 `commandAccessMode=FULL`，而主模组默认值是 `OP_ONLY`。附属的直通门控不检查权限：在非作弊单人世界或未切到 FULL 的服务器里，命令会被服务端拒绝，玩家只收到一条原版命令错误，附属也不会回退剪贴板兜底。历次实机验证都在 `allowCommands=1` 的存档完成，没有覆盖这个场景。
-2. **兜底通道只有世界宿主自己执行时可用**。剪贴板里的命令指向本机文件，而 `/todo import` 在服务端按服务端的游戏目录解析路径。专用服和局域网客机粘贴执行会得到「文件不存在」，这些场景目前没有可用链路；兜底文案「未检测到待办列表主模组」对专用服也不准确。
+1. **直通导入依赖命令权限**。`/todo import` 是主模组的 EDIT 类命令，要求 OP（权限等级 ≥ 2）或 `commandAccessMode=FULL`，而主模组默认值是 `OP_ONLY`。附属的直通门控不检查权限：在非作弊单人世界或未切到 FULL 的服务器里，命令会被服务端拒绝，玩家只收到一条原版命令错误，附属也不会回退剪贴板兜底。历次实机验证都在 `allowCommands=1` 的存档完成，没有覆盖这个场景。**主模组已提供导入网络包（不经命令权限），附属切换后解决。**
+2. **兜底通道只有世界宿主自己执行时可用**。剪贴板里的命令指向本机文件，而 `/todo import` 在服务端按服务端的游戏目录解析路径。专用服和局域网客机粘贴执行会得到「文件不存在」，这些场景目前没有可用链路；兜底文案「未检测到待办列表主模组」对专用服也不准确。**改用导入网络包后解决。**
 3. **JEI 版本区间**：`fabric.mod.json` 声明 `jei >=15.38.0`（`addRecipeButtonFactory` 的起点版本），实机只验证过 15.75.0.243。
-4. **tag 多候选**：按配方界面所见的变体记录（JEI 对 tag 输入会轮换显示候选物品，生成时取点击瞬间所见）。根治需要主模组支持 tag 级收集触发器，已在主仓库 TODO 计划中。
+4. **tag 多候选**：现状按配方界面所见的变体记录（JEI 对 tag 输入会轮换显示候选物品，生成时取点击瞬间所见）。**主模组已支持 tag 级目标**（`TriggerTarget` 的 `#tag`，导入校验放行），JEI 的 `IRecipeSlotView#getTagKey()` 可取得标签，计划改为生成 `#tag` 目标。
 5. **单条配方粒度**：只生成目标物与直接材料，不展开深层材料。
-6. **仅个人任务**：受导入格式 v1 限制。
+6. **仅个人任务**：受导入格式 v1 限制。主模组 v2 已支持团队作用域，附属侧待做项目选择。
+7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（导入包随该版本发布）。本地开发 jar 的版本号仍为 1.4.3，按版本号门控不可靠，运行时改用能力探测（能否加载 `ClientImportSupport` 且通道可用），失败则回退命令通道；1.4.4 实际发布后复核声明。
 
 ## 9. 已排除的技术路线（勿重复尝试）
 
@@ -152,12 +166,15 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 | 250 ms 时间窗去抖 | 改为只响应释放路径 | §7、§9 |
 | 每次生成一份时间戳文件 | 改为固定单文件覆盖写 | §7 |
 | 三键 / 两键档位方案（×1 / ×10 / ×64） | 改为单按钮 + 悬停调整 | §10 → §11 |
+| 命令直发 `/todo import` 作为主投递通道 | 降级为兜底：主模组导入网络包已可用，主通道改走包；命令通道保留给旧版主模组与大清单 | `ROADMAP.md` §0、§1 |
 
 ## 10. 构建与工具链
 
 - 工具链：fabric-loom 1.17.20 + Gradle 9.8.0，与 JEI 1.20.1 分支同款。JEI 15.75.x 的模块元数据由 loom 1.17.20 构建，旧版 loom 消费会报 "Mod was built with a newer version of Loom"。
 - JVM：loom 1.17.20 要求 Gradle 本体跑在 JDK 21+；模组字节码仍是 Java 17，由 toolchain 指定（`org.gradle.java.installations.paths`）。构建入口 `.\build-local-17.bat build`，脚本内把 `JAVA_HOME` 设为 JDK 21。
-- 依赖：`modCompileOnly` 引 `jei-1.20.1-common-api`，`modRuntimeOnly` 引 `jei-1.20.1-fabric`（dev 运行期带完整 JEI 便于调试），版本取 `gradle.properties` 的 `jei_version`，仓库为 maven.blamejared.com。主模组不在编译依赖里。
+- 依赖：`modCompileOnly` 引 `jei-1.20.1-common-api`，`modRuntimeOnly` 引 `jei-1.20.1-fabric`（dev 运行期带完整 JEI 便于调试），版本取 `gradle.properties` 的 `jei_version`，仓库为 maven.blamejared.com。
+- 主模组依赖（接入导入包后新增）：`modCompileOnly` 引主模组的公共 API（`ClientImportSupport`、`TaskImportPackets.Receipt`），运行期依赖可选；调用隔离在独立桥接类，主模组缺席时不加载。Forge 侧无法绕开该依赖，原因见 §7.1。
+- 本地联调（2026-11-29 已确认可用）：主模组本地构建的三个 dev jar（`common` / `fabric` / `forge` 的 `build/devlibs/*-1.4.3-dev.jar`）均已含 `ClientImportSupport` 与 `TaskImportPackets`。编译期指向 devlibs，运行期把生产 jar 或 dev jar 放入测试实例 mods。对外声明的最低主模组版本为 1.4.4；**运行时用能力探测而非版本号**——本地 jar 版本号仍是 1.4.3，能加载 `ClientImportSupport` 且 `isAvailable()` 为真才走包通道。
 - mixin：`loom { mixin { useLegacyMixinAp = true } }` 必须显式开启——loom 1.17 起默认关闭，不开启就不生成 refmap，运行期解析失败。注入目标的描述符必须与实际方法一致：`KeyboardHandler.keyPress` 实为 `(JIIII)V` 五参，写成 `(JIII)V` 会导致 refmap 映射失败、运行期崩溃。
 - 实机环境：实例需要 JEI ≥ 15.38 并带上 `mezz_config`（JEI 15.75 的硬依赖）；maven 缓存里的 JEI jar 是未处理的模板形态，运行时 jar 要取 Modrinth Release。
 - 已知可移植性问题：`gradle.properties` 与 `build-local-17.bat` 写死了本机 JDK 路径（待办见 `TODO.md`）。

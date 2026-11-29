@@ -3,6 +3,7 @@
 > `docs/` 按状态分类存放，目录口径与根目录 `TODO.md` 的分区（进行中 / 待同步 / 计划中 / 已完成 / 已废弃）对应，每份文档标注其对应的 TODO 条目，约定与主仓库 `todoList/docs/` 一致。
 > 文档正文内的「状态：」行以文档自身为准；本索引记录整理时点（2026-11-29）的核对结论。
 > 附属的立项评审、方案决策与逐轮实机验证过程记录在**主仓库** `todoList` 的 `docs/in-progress/feat-jei-addon.md`；本仓库 `docs/` 存放附属自身的现行设计与后续文档。
+> 版本矩阵与推进路线在根目录 `ROADMAP.md`，与 `TODO.md` 一样不按状态分类。
 
 ## 目录结构
 
@@ -44,7 +45,10 @@ TODO「计划中」区的条目均未立项独立设计文档，进入设计前�
 | 文档 | 内容 | 在本仓库中的用途 |
 | --- | --- | --- |
 | [`in-progress/feat-jei-addon.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/in-progress/feat-jei-addon.md) | 附属的立项评审（需求准入三问）、方案决策、逐轮实机验证过程记录 | 过程记录的权威出处；本仓库同名文档只记现行设计 |
-| [`completed/feat-task-import-format.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/completed/feat-task-import-format.md) | 任务批量导入格式 JSON v1（experimental），`/todo import` 命令 | 本附属的落库契约 |
+| [`completed/feat-task-import-format.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/completed/feat-task-import-format.md) | 任务批量导入格式 JSON（v1 契约，2026-11-29 扩展 v2 团队作用域），`/todo import` 命令 | 本附属的落库契约 |
+| [`in-progress/feat-task-import-network-packet.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/in-progress/feat-task-import-network-packet.md) | 任务导入网络包：通道、请求 / 回执负载、权限语义、客户端 API | 附属投递通道的目标形态（`ROADMAP.md` §5 P0） |
+| [`in-progress/feat-team-task-import.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/in-progress/feat-team-task-import.md) | 团队项目任务导入（格式 v2，`scope: "team"` + 项目选择器） | 团队作用域切片的前提 |
+| [`in-progress/feat-trigger-target-tag-and-variant.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/in-progress/feat-trigger-target-tag-and-variant.md) | 触发器目标支持物品标签与带 NBT 的变体（`#tag`、`id{nbt}`） | tag 级目标切片的前提 |
 | [`completed/feat-material-task-generation.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/completed/feat-material-task-generation.md) §0 | 材料反推冻结结论与资产交接 | E11 同物品合并、E12 一律收集语义的出处；§10 遗留问题 1 是去重切片的前提 |
 | [`planned/requirement-review-template.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/planned/requirement-review-template.md) | 需求准入三问评审模板 | 本仓库计划中条目的准入评审 |
 | [`deprecated/feat-trigger-credit-allocation.md`](https://github.com/spacehouse/todoList/blob/1.20.1/docs/deprecated/feat-trigger-credit-allocation.md) §0 | Phase Z 教训 | 需求准入三问的立项动机 |
