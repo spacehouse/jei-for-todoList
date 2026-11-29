@@ -11,6 +11,7 @@
     "jei_todolist.mixins.json"
   ],
   "entrypoints": {
+    "main": ["com.todolist.jei.fabric.JeiTodoListFabric"],
     "jei_mod_plugin": ["com.todolist.jei.JeiTodoListPlugin"]
   },
   "depends": {
@@ -20,6 +21,6 @@
     "jei": ">=15.38.0"
   },
   "suggests": {
-    "todolist": ">=1.4.4"
+    "todolist": ">=1.4.3"
   }
 }

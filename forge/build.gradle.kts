@@ -1,0 +1,64 @@
+import net.fabricmc.loom.util.ModPlatform
+import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.plugins.JavaPluginExtension
+
+plugins {
+    id("dev.architectury.loom") version "1.17.491"
+}
+
+val archives_name: String by project
+val minecraft_version: String by project
+val forge_version: String by project
+val commonProject = project(":common")
+
+base {
+    archivesName.set("$archives_name-forge-$minecraft_version")
+}
+
+loom {
+    mixin {
+        // mixin 在加载器模块内编译，refmap 由本模块按 Forge（SRG）命名空间生成
+        useLegacyMixinAp = true
+        defaultRefmapName.set("jei_todolist.refmap.json")
+    }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:$minecraft_version")
+    mappings(loom.officialMojangMappings())
+    // 用字符串配置名添加 Forge 依赖：不同 loom 版本的 type-safe accessor 生成方式不一致
+    add("forge", "net.minecraftforge:forge:$minecraft_version-$forge_version")
+
+    implementation(project(":common", configuration = "namedElements"))
+
+    compileOnly("net.fabricmc:sponge-mixin:0.12.5+mixin.0.8.5")
+    annotationProcessor("net.fabricmc:sponge-mixin:0.12.5+mixin.0.8.5")
+
+    // Forge 的 FML 类在 userdev 依赖里不总是可见，按主模组做法显式补编译期依赖
+    compileOnly("net.minecraftforge:fmlloader:$minecraft_version-$forge_version")
+    compileOnly("net.minecraftforge:javafmllanguage:$minecraft_version-$forge_version")
+    compileOnly("net.minecraftforge:eventbus:6.0.5")
+    compileOnly("org.slf4j:slf4j-api:2.0.7")
+}
+
+tasks.processResources {
+    inputs.property("version", project.version)
+    filesMatching("META-INF/mods.toml") {
+        expand(mapOf("version" to project.version))
+    }
+}
+
+tasks.named("build") {
+    dependsOn("remapJar")
+}
+
+val commonMainOutput = commonProject.extensions
+    .getByType(JavaPluginExtension::class.java)
+    .sourceSets
+    .getByName("main")
+    .output
+
+tasks.jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(commonMainOutput)
+}

@@ -1,7 +1,7 @@
 package com.todolist.jei.bridge;
 
 import com.todolist.jei.generate.RecipeTaskJsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
+import com.todolist.jei.platform.PlatformSupport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
@@ -80,7 +80,7 @@ public final class TodoDelivery {
      */
     private static boolean deliverByCommand(RecipeTaskJsonBuilder.GeneratedImport payload) {
         try {
-            Path dir = FabricLoader.getInstance().getConfigDir().resolve(EXPORT_DIR);
+            Path dir = PlatformSupport.getConfigDir().resolve(EXPORT_DIR);
             Files.createDirectories(dir);
             Path file = dir.resolve(EXPORT_FILE);
             Files.writeString(file, payload.json(), StandardCharsets.UTF_8);
@@ -109,7 +109,7 @@ public final class TodoDelivery {
      */
     private static boolean canAutoImport(Minecraft minecraft, String command) {
         return minecraft.getSingleplayerServer() != null
-            && FabricLoader.getInstance().isModLoaded(MAIN_MOD_ID)
+            && PlatformSupport.isModLoaded(MAIN_MOD_ID)
             && minecraft.player != null
             && command.length() <= MAX_COMMAND_LENGTH;
     }

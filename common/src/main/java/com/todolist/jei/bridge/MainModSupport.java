@@ -1,6 +1,6 @@
 package com.todolist.jei.bridge;
 
-import net.fabricmc.loader.api.FabricLoader;
+import com.todolist.jei.platform.PlatformSupport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,7 +30,7 @@ public final class MainModSupport {
      * 主模组是否已加载。
      */
     public static boolean isPresent() {
-        return FabricLoader.getInstance().isModLoaded(MAIN_MOD_ID);
+        return PlatformSupport.isModLoaded(MAIN_MOD_ID);
     }
 
     /**
