@@ -3,7 +3,7 @@
   "id": "jei_todolist",
   "version": "${version}",
   "name": "JEI for todoList",
-  "description": "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。\nGenerate todoList collect tasks from JEI recipe screens.",
+  "description": "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。Generate todoList collect tasks from JEI recipe screens.",
   "authors": ["xiaoyu"],
   "license": "MIT",
   "environment": "client",
@@ -20,6 +20,6 @@
     "jei": ">=15.38.0"
   },
   "suggests": {
-    "todolist": "*"
+    "todolist": ">=1.4.4"
   }
 }

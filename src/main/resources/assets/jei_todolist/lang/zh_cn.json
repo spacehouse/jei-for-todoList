@@ -1,11 +1,23 @@
 {
   "gui.jei_todolist.button.generate_todo": "生成待办列表任务",
-  "gui.jei_todolist.button.generate_todo": "生成待办列表任务",
   "gui.jei_todolist.button.quantity_current": "目标数量 %s（可通过滚轮、上下箭头、数字键进行调整）",
   "gui.jei_todolist.task.collect": "收集 %s ×%s",
   "gui.jei_todolist.task.tag_note": "该配方材料存在多种可选物品（标签输入），当前按配方界面所显示物品记录；如需更换，可在待办界面编辑该任务的触发目标。",
   "gui.jei_todolist.message.saved": "已生成 %s 条待办任务",
-  "gui.jei_todolist.message.saved_clip": "未检测到待办列表主模组，导入命令已复制到剪贴板",
+  "gui.jei_todolist.message.saved_clip": "未检测到可用的待办列表导入通道，导入命令已复制到剪贴板",
   "gui.jei_todolist.message.no_output": "该配方没有产物物品。",
-  "gui.jei_todolist.message.write_failed": "导入文件写入失败：%s"
+  "gui.jei_todolist.message.write_failed": "导入文件写入失败：%s",
+  "gui.jei_todolist.message.import_success": "已导入 %s 条待办任务",
+  "gui.jei_todolist.message.import_failed": "导入失败",
+  "gui.jei_todolist.import.reason.validation_failed": "任务内容校验未通过",
+  "gui.jei_todolist.import.reason.project_not_found": "目标项目不存在",
+  "gui.jei_todolist.import.reason.project_not_personal": "目标不是个人项目",
+  "gui.jei_todolist.import.reason.project_not_allowed": "无权写入该个人项目",
+  "gui.jei_todolist.import.reason.project_required": "团队导入需要指定项目",
+  "gui.jei_todolist.import.reason.scope_mismatch": "文档作用域与目标项目不一致",
+  "gui.jei_todolist.import.reason.storage_failed": "存储写入失败",
+  "gui.jei_todolist.import.reason.storage_unavailable": "存储维护中，请稍后重试",
+  "gui.jei_todolist.import.reason.parse_failed": "导入解析异常",
+  "gui.jei_todolist.import.reason.invalid_request": "请求无效",
+  "gui.jei_todolist.import.reason.unknown": "未知错误（%s）"
 }

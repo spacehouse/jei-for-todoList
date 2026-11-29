@@ -1,6 +1,8 @@
 package com.todolist.jei;
 
+import com.todolist.jei.bridge.MainModSupport;
 import com.todolist.jei.bridge.ScreenScrollWatcher;
+import com.todolist.jei.bridge.TodoDelivery;
 import com.todolist.jei.button.RecipeQuantityState;
 import com.todolist.jei.button.RecipeTodoButtonFactory;
 import mezz.jei.api.IModPlugin;
@@ -51,5 +53,7 @@ public class JeiTodoListPlugin implements IModPlugin {
         registration.addRecipeButtonFactory(
             new RecipeTodoButtonFactory(quantityState, this.buttonIcon));
         ScreenScrollWatcher.register(quantityState);
+        // 主模组导入包的回执监听（主模组缺席时静默跳过）
+        MainModSupport.ensureReceiptListener(TodoDelivery::onImportReceipt);
     }
 }

@@ -1,11 +1,23 @@
 {
   "gui.jei_todolist.button.generate_todo": "Generate todoList tasks",
-  "gui.jei_todolist.button.generate_todo": "Generate todoList tasks",
   "gui.jei_todolist.button.quantity_current": "Target quantity %s (adjust via scroll wheel, up/down arrows, number keys)",
   "gui.jei_todolist.task.collect": "Collect %s ×%s",
   "gui.jei_todolist.task.tag_note": "This recipe input accepts multiple items (tag). The task records the item shown in the recipe GUI; edit the task's trigger target in the todo UI to change it.",
   "gui.jei_todolist.message.saved": "Generated %s tasks",
-  "gui.jei_todolist.message.saved_clip": "Main todoList mod not detected; import command copied to clipboard",
+  "gui.jei_todolist.message.saved_clip": "No usable todoList import channel; import command copied to clipboard",
   "gui.jei_todolist.message.no_output": "This recipe has no output item.",
-  "gui.jei_todolist.message.write_failed": "Failed to write import file: %s"
+  "gui.jei_todolist.message.write_failed": "Failed to write import file: %s",
+  "gui.jei_todolist.message.import_success": "Imported %s tasks",
+  "gui.jei_todolist.message.import_failed": "Import failed",
+  "gui.jei_todolist.import.reason.validation_failed": "Task validation failed",
+  "gui.jei_todolist.import.reason.project_not_found": "Target project not found",
+  "gui.jei_todolist.import.reason.project_not_personal": "Target is not a personal project",
+  "gui.jei_todolist.import.reason.project_not_allowed": "No permission to write to that personal project",
+  "gui.jei_todolist.import.reason.project_required": "Team import requires a project",
+  "gui.jei_todolist.import.reason.scope_mismatch": "Document scope does not match the target project",
+  "gui.jei_todolist.import.reason.storage_failed": "Storage write failed",
+  "gui.jei_todolist.import.reason.storage_unavailable": "Storage is under maintenance, try again later",
+  "gui.jei_todolist.import.reason.parse_failed": "Import parsing failed",
+  "gui.jei_todolist.import.reason.invalid_request": "Invalid request",
+  "gui.jei_todolist.import.reason.unknown": "Unknown error (%s)"
 }
