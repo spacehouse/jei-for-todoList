@@ -6,9 +6,7 @@
 
 ## 进行中
 
-- 【feat】JEI 配方界面「生成待办列表任务」MVP（2026-11-28 立项，MC 1.20.1 / Fabric / Java 17，modid `jei_todolist`，首个发布版本 1.0.0，尚未发布）：单按钮 + 悬停提示框调整数量（滚轮 / 上下方向键 / 数字键）+ 点击生成任务导入 JSON v1（目标 + 直接材料，全部 ITEM_COLLECT）；投递为直发 `/todo import` 与剪贴板兜底双通道。六轮实机验证后交互定稿，现行设计见 `docs/in-progress/feat-jei-addon.md`，逐轮过程见主仓库 `docs/in-progress/feat-jei-addon.md` §6~§11。本轮收尾（P0/P1 见 `ROADMAP.md` §5）：① 接入主模组导入网络包，替换命令直发；② 改为 tag 级与 NBT 变体级触发目标；③ 补 Forge 模块（本轮发布条件，与 Fabric 同批交付）；④ 立项验收项「主模组不在场时按钮仍可用」未勾选，缺无主模组实例的定向验证；⑤ JEI 只验证过 15.75.0.243，声明下限为 15.38.0
-- 【feat】接入主模组导入网络包（2026-11-29 代码完成，待实机验证）：新增 `MainModSupport` / `MainModImportBridge` / `ImportOutcome` 桥接层，导入包为主通道、文件 + 命令为兜底；回执按结果码映射 Toast；主模组缺席时桥接类不加载。离线构建已通过（1.0.0 jar）
-- 【feat】配方变体触发目标（2026-11-29 代码完成，待实机验证）：tag 槽位经 `getTagKey()` 生成 `#namespace:path`，带 NBT 的物品按配方变体生成 `id{nbt}`；标题 markup 同步；离线构建已通过
+- 【feat】JEI 配方界面「生成待办列表任务」MVP（2026-11-28 立项，MC 1.20.1 / Fabric / Java 17，modid `jei_todolist`，首个发布版本 1.0.0，尚未发布）：单按钮 + 悬停提示框调整数量（滚轮 / 上下方向键 / 数字键）+ 点击生成任务导入 JSON v1（目标 + 直接材料，全部 ITEM_COLLECT）；投递以主模组导入网络包为主通道，文件 + 命令 / 剪贴板为兜底。六轮实机验证后交互定稿，现行设计见 `docs/in-progress/feat-jei-addon.md`，逐轮过程见主仓库 `docs/in-progress/feat-jei-addon.md` §6~§11。本轮收尾（P0/P1 见 `ROADMAP.md` §5）：① 补 Forge 模块（本轮发布条件，与 Fabric 同批交付）；② 立项验收项「主模组不在场时按钮仍可用」未勾选，缺无主模组实例的定向验证；③ JEI 只验证过 15.75.0.243，声明下限为 15.38.0；④ 非 OP / 专用服 / 局域网客机场景待补
 
 ## 待同步
 
@@ -42,6 +40,8 @@
 - 【feat】第三轮直通导入通道（2026-11-28）：单人 / 局域网主机且主模组在场时直发导入命令，一键落库，剪贴板降为兜底（§8）
 - 【fix】第四轮触发时机与去重提示（2026-11-28）：只响应释放路径，替换 250ms 时间窗去抖；直通模式不再弹 Toast（§9）
 - 【feat】数量调整交互定稿（2026-11-29）：单按钮 + 悬停提示框，滚轮 / 上下方向键 / 数字键调整，经原版 `MouseHandler` / `KeyboardHandler` mixin 实现；滚轮、数字键与大数量全链路 PASS，方向键经手工确认（§10 的两键档位方案为中间态，已被 §11 取代）
+- 【feat】接入主模组导入网络包（2026-11-29 完成并实机 PASS）：新增 `MainModSupport` / `MainModImportBridge` / `ImportOutcome` 桥接层，导入包为主通道、文件 + 命令为兜底；回执按结果码映射 Toast。实机：箱子配方一键生成 → 服务端落库 2 条（父 1 / 子 1）→ 回执 `success=true code=ok`，证据见 `E:\AI\Todolist-versions\dev\smoke-reports\20261129-addon-import\`
+- 【feat】配方变体触发目标（2026-11-29 完成并实机 PASS）：tag 槽位经 `getTagKey()` 生成 `#namespace:path`，带 NBT 的物品按配方变体生成 `id{nbt}`；标题 markup 同步。实机 H2 断言：`#minecraft:planks`、`minecraft:potion{Potion:"minecraft:healing"}` / `{Potion:"minecraft:awkward"}` 均按预期落库
 - 【chore】独立仓库建立（2026-11-29）：GitHub `spacehouse/jei-for-todoList`，首个提交 `ee3c4cf`
 - 【docs】建立 `TODO.md`、`docs/` 与 `ROADMAP.md`（2026-11-29）：五分区待办、按状态分类的 docs 目录与索引、附属现行设计文档、路线与版本矩阵
 - 【依赖】主模组侧能力就绪（2026-11-29，1.20.1 主线）：导入网络包（`c94ec42`）、团队项目任务导入 v2（`756865a`）、标签 / NBT 变体触发器（`074d567`）均已完成并实机 PASS；三项都标注「待同步」，其他版本分支尚未同步，附属接入排在 `计划中` 本轮

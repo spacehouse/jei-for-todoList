@@ -21,7 +21,7 @@
 
 | # | 决策项 | 立项结论 | 落地状态 |
 |---|---|---|---|
-| 1 | 落库通道 | C 双通道：附属唯一产物是任务导入格式 JSON；主模组在场时内存直调导入服务，不在场时落文件走命令 | **已切换（待实机验证）**：主模组导入网络包为主通道，文件 + 命令 + 剪贴板为兜底；原内存直调方案已废弃。实现见 §7.1 |
+| 1 | 落库通道 | C 双通道：附属唯一产物是任务导入格式 JSON；主模组在场时内存直调导入服务，不在场时落文件走命令 | **已切换，2026-11-29 单机实机 PASS**：主模组导入网络包为主通道，文件 + 命令 + 剪贴板为兜底；原内存直调方案已废弃。实现见 §7.1 |
 | 2 | 首选集成 | JEI 先行，EMI 后接 | **改为只做 JEI**：EMI 不在本附属实现（2026-11-29 决定）。JEI 侧已落地 15.38+ 的 `addRecipeButtonFactory` 通道，适用于任意模组的配方界面 |
 | 3 | 目标平台 | 1.20.1 / Fabric，Java 17 | 已落地 |
 | 4 | 入口形态 | JEI 配方界面加按钮，不影响主模组现有功能 | 已落地：单按钮 + 悬停调整数量；附属与主模组零编译耦合，只靠命令与文件交接 |
@@ -130,7 +130,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 提示用原版系统 Toast（`SystemToast.multiline`，token 借用 `PERIODIC_NOTIFICATION`）：渲染在 Screen 之上、自动消失、不进聊天记录。
 - 落库位置：`/todo import` 不带项目参数时，任务落入玩家当前激活的个人项目；激活项目不是个人项目时回退到默认个人项目（主仓库 `CommandBootstrap#resolveProjectIdForCommandTaskAdd`）。
 
-### 7.1 导入网络包（已实现，待实机验证）
+### 7.1 导入网络包（已实现，2026-11-29 单机实机 PASS）
 
 主模组 2026-11-29 在 1.20.1 主线完成导入网络包，附属 2026-11-29 完成接入：
 
@@ -141,6 +141,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 回执：结果码 + 计数（`ok` / `validation_failed` / `project_not_found` / `project_not_personal` / `project_not_allowed` / `storage_failed` 等），附属按结果码映射 Toast。
 - 兜底：主模组缺席、版本低于 1.4.4 或通道不可用时，回退 §7 的「文件 + 命令 / 剪贴板」。
 - Forge 约束：主模组的 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，Forge 上只能调用 `ClientImportSupport`；因此附属对主模组有编译期依赖（`compileOnly`），调用隔离在 `MainModImportBridge`，主模组缺席时不加载。
+- 实机验证（2026-11-29，`smoke-reports/20261129-addon-import/`）：箱子配方点击 → 服务端落库 2 条（父 1 / 子 1）→ 回执 `success=true code=ok`；H2 断言 tag 目标 `#minecraft:planks` 与 NBT 目标 `minecraft:potion{Potion:"minecraft:healing"}` 落库正确。未覆盖非 OP / 专用服 / 局域网客机。
 
 ## 8. 已知限制
 
