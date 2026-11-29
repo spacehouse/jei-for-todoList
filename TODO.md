@@ -6,7 +6,7 @@
 
 ## 进行中
 
-- 【feat】JEI 配方界面「生成待办列表任务」MVP（2026-11-28 立项，MC 1.20.1 / Fabric / Java 17，modid `jei_todolist`，首个发布版本 1.0.0，尚未发布）：单按钮 + 悬停提示框调整数量（滚轮 / 上下方向键 / 数字键）+ 点击生成任务导入 JSON v1（目标 + 直接材料，全部 ITEM_COLLECT）；投递以主模组导入网络包为主通道，文件 + 命令 / 剪贴板为兜底。六轮实机验证后交互定稿，现行设计见 `docs/in-progress/feat-jei-addon.md`，逐轮过程见主仓库 `docs/in-progress/feat-jei-addon.md` §6~§11。本轮收尾（P0/P1 见 `ROADMAP.md` §5）：① 补 Forge 模块（本轮发布条件，与 Fabric 同批交付）；② 立项验收项「主模组不在场时按钮仍可用」未勾选，缺无主模组实例的定向验证；③ JEI 只验证过 15.75.0.243，声明下限为 15.38.0；④ 非 OP / 专用服 / 局域网客机场景待补
+- 【feat】JEI 配方界面「生成待办列表任务」MVP（2026-11-28 立项，MC 1.20.1 / Fabric + Forge / Java 17，modid `jei_todolist`，首个发布版本 1.0.0，尚未发布）：单按钮 + 悬停提示框调整数量（滚轮 / 上下方向键 / 数字键）+ 点击生成任务导入 JSON v1（目标 + 直接材料，全部 ITEM_COLLECT）；投递以主模组导入网络包为主通道，文件 + 命令 / 剪贴板为兜底。六轮实机验证后交互定稿，现行设计见 `docs/in-progress/feat-jei-addon.md`，逐轮过程见主仓库 `docs/in-progress/feat-jei-addon.md` §6~§11。本轮收尾（P0/P1 见 `ROADMAP.md` §5）：① 立项验收项「主模组不在场时按钮仍可用」未勾选，缺无主模组实例的定向验证；② JEI 只验证过 15.75.0.243（Fabric）/ 15.75.0.244（Forge），声明下限为 15.38.0；③ 非 OP / 专用服 / 局域网客机场景待补
 
 ## 待同步
 
@@ -20,7 +20,6 @@
 
 ### 本轮（Stable 1.20.1）
 
-- 【feat】Forge 模块（P0，本轮发布条件）：主模组 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，只能调用 `ClientImportSupport`。按主模组方式拆 `common` / `fabric` / `forge`，补 Forge 元数据、入口与 mixin 注册；验证 Forge 下的调用可用性、类加载隔离。实机：Forge 实例的按钮、数量调整与导入全通
 - 【fix】清理代码走查缺陷（P1）：滚轮日志刷屏（`MouseHandlerMixin` 每次事件无条件打 INFO 且每次新建 logger）；数量文案与语义不一致（提示写「目标数量 N」，N 实为配方执行次数，单次产出大于 1 时结果与文案不符，需定改文案还是改语义）
 - 【chore】工程项（P1）：两份 lang 的重复键、过期注释与未使用字段；补 `.gitattributes` / `.editorconfig`；`gradle.properties` 与 `build-local-17.bat` 写死本机 JDK 路径
 - 【test】任务 JSON 构建逻辑离线单测（P2）：先把纯逻辑（同物品合并、饱和乘法、tag 与 NBT 判定、500 条上限）抽成可脱离 MC 运行时的形态
@@ -42,6 +41,8 @@
 - 【feat】数量调整交互定稿（2026-11-29）：单按钮 + 悬停提示框，滚轮 / 上下方向键 / 数字键调整，经原版 `MouseHandler` / `KeyboardHandler` mixin 实现；滚轮、数字键与大数量全链路 PASS，方向键经手工确认（§10 的两键档位方案为中间态，已被 §11 取代）
 - 【feat】接入主模组导入网络包（2026-11-29 完成并实机 PASS）：新增 `MainModSupport` / `MainModImportBridge` / `ImportOutcome` 桥接层，导入包为主通道、文件 + 命令为兜底；回执按结果码映射 Toast。实机：箱子配方一键生成 → 服务端落库 2 条（父 1 / 子 1）→ 回执 `success=true code=ok`，证据见 `E:\AI\Todolist-versions\dev\smoke-reports\20261129-addon-import\`
 - 【feat】配方变体触发目标（2026-11-29 完成并实机 PASS）：tag 槽位经 `getTagKey()` 生成 `#namespace:path`，带 NBT 的物品按配方变体生成 `id{nbt}`；标题 markup 同步。实机 H2 断言：`#minecraft:planks`、`minecraft:potion{Potion:"minecraft:healing"}` / `{Potion:"minecraft:awkward"}` 均按预期落库
+- 【chore】拆分为 common / fabric / forge 三模块（2026-11-30 完成）：common 承载核心与平台抽象，fabric / forge 各自承载元数据、入口、mixin 与 refmap；构建改用 architectury-loom 1.17.491，两加载器产物均构建通过
+- 【feat】Forge 模块实机 PASS（2026-11-30）：Forge 47.2.0 + JEI Forge 15.75.0.244 实例中按钮出现并可点击，导入包跨端发送 → 落库 2 条 → 回执 `success=true code=ok`。过程中修复 Forge 侧按钮 active 被重置导致点击不派发的问题（`RecipeTodoButtonController` 在 tick 与悬浮时恢复 active）
 - 【chore】独立仓库建立（2026-11-29）：GitHub `spacehouse/jei-for-todoList`，首个提交 `ee3c4cf`
 - 【docs】建立 `TODO.md`、`docs/` 与 `ROADMAP.md`（2026-11-29）：五分区待办、按状态分类的 docs 目录与索引、附属现行设计文档、路线与版本矩阵
 - 【依赖】主模组侧能力就绪（2026-11-29，1.20.1 主线）：导入网络包（`c94ec42`）、团队项目任务导入 v2（`756865a`）、标签 / NBT 变体触发器（`074d567`）均已完成并实机 PASS；三项都标注「待同步」，其他版本分支尚未同步，附属接入排在 `计划中` 本轮

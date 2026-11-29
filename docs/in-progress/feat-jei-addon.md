@@ -29,22 +29,25 @@
 
 ## 3. 源码结构
 
-路径相对 `src/main/java/com/todolist/jei/`。
+三个模块：`common`（核心 + 平台抽象 + 主模组桥接）、`fabric`、`forge`（各自承载元数据、入口、mixin 与 refmap）。下表路径相对 `common/src/main/java/com/todolist/jei/`，加载器专属项单独标注。
 
 | 文件 | 职责 |
 |---|---|
-| `JeiTodoListPlugin` | 插件入口：`@JeiPlugin` + `jei_mod_plugin` entrypoint；`registerAdvanced` 里创建成书图标、注册按钮工厂、挂接输入事件桥 |
+| `JeiTodoListPlugin` | 插件入口：`@JeiPlugin`；`registerAdvanced` 里创建成书图标、注册按钮工厂、挂接输入事件桥与导入回执监听。Fabric 经 `jei_mod_plugin` entrypoint，Forge 经注解扫描 |
 | `button/RecipeTodoButtonFactory` | JEI 每创建一条配方布局回调一次，为该布局生成一个控制器；所有布局共享同一份数量状态 |
-| `button/RecipeTodoButtonController` | 按钮行为：图标、悬浮提示（每帧续期悬停）、点击生成 |
+| `button/RecipeTodoButtonController` | 按钮行为：图标、悬浮提示（每帧续期悬停）、点击生成；tick 与悬浮时恢复 active（Forge 兼容） |
 | `button/RecipeQuantityState` | 布局 → 数量的弱引用表；悬停会话判定；数字输入缓冲 |
-| `generate/RecipeTaskJsonBuilder` | 读取配方布局的槽位，构建导入 JSON v1 |
+| `generate/RecipeTaskJsonBuilder` | 读取配方布局的槽位，构建导入 JSON |
 | `bridge/TodoDelivery` | 投递：导入包优先，文件 + 命令 / 剪贴板兜底；Toast 提示 |
 | `bridge/MainModSupport` | 主模组能力探测与调用入口（存在性判断 + 能力探测） |
 | `bridge/MainModImportBridge` | 主模组 API 隔离桥：直接引用 `ClientImportSupport`，仅主模组在场时加载 |
 | `bridge/ImportOutcome` | 与主模组解耦的回执类型（成功 / 结果码 / 计数） |
 | `bridge/ScreenScrollWatcher` | 输入事件桥：判定悬停期的滚轮 / 按键是否消费，并写入数量状态（类名沿用早期只处理滚轮时的命名） |
-| `mixin/MouseHandlerMixin` | 原版 `MouseHandler.onScroll(JDD)V` HEAD 注入，事件被消费时取消原版分发 |
-| `mixin/KeyboardHandlerMixin` | 原版 `KeyboardHandler.keyPress(JIIII)V` HEAD 注入，事件被消费时取消原版分发 |
+| `platform/PlatformSupport` | 平台抽象：mod 加载判断与配置目录，由各加载器入口注入实现 |
+| `fabric/.../JeiTodoListFabric`（fabric 模块） | Fabric 初始化：注册 `PlatformSupport` 实现；`fabric.mod.json` 的 `main` entrypoint |
+| `forge/.../JeiTodoListForge`（forge 模块） | Forge `@Mod` 入口：注册 `PlatformSupport` 实现；元数据见 `META-INF/mods.toml` |
+| `mixin/MouseHandlerMixin`（各加载器模块各一份） | 原版 `MouseHandler.onScroll(JDD)V` HEAD 注入，事件被消费时取消原版分发 |
+| `mixin/KeyboardHandlerMixin`（各加载器模块各一份） | 原版 `KeyboardHandler.keyPress(JIIII)V` HEAD 注入，事件被消费时取消原版分发 |
 
 ## 4. 调用链
 
@@ -60,9 +63,11 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
          └─► RecipeTaskJsonBuilder.buildImportJson(layout, N)
                ├─ 无产物 ──► Toast「该配方没有产物物品。」
                └─ 有产物 ──► TodoDelivery.deliverImportJson
-                               ├─ 覆盖写 config/jei_todolist/import.json
-                               ├─ 满足直通门控 ──► 直发 /todo import（反馈 = 主模组聊天回显）
-                               └─ 否则 ──► 命令写入剪贴板 + 系统 Toast
+                               ├─ 主模组导入包可用 ──► ClientImportSupport.requestImport（主通道）
+                               │                         └─ 回执 ──► Toast
+                               └─ 否则 ──► 覆盖写 config/jei_todolist/import.json
+                                            ├─ 单人/局域网主机且主模组在场 ──► 直发 /todo import
+                                            └─ 否则 ──► 命令写入剪贴板 + 系统 Toast
 ```
 
 ## 5. 交互定稿（2026-11-29 实机验证）
@@ -153,7 +158,9 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 4. **tag 与 NBT 变体**：已按配方生成 `#tag` / `id{nbt}`，需要主模组 1.4.4+（触发器与标题 markup 同时支持）。旧版主模组会按裸字符串落库但永不匹配，属未支持版本。
 5. **单条配方粒度**：只生成目标物与直接材料，不展开深层材料。
 6. **仅个人任务**：导入包当前按个人任务落库。主模组导入格式 v2 已支持团队作用域，附属侧待做项目选择与权限提示。
-7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（导入包随该版本发布）。本地开发 jar 的版本号仍为 1.4.3，按版本号门控不可靠，运行时改用能力探测（能否加载 `ClientImportSupport` 且通道可用），失败则回退命令通道；1.4.4 实际发布后复核声明。
+7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（导入包随该版本发布）。本地开发 jar 的版本号仍为 1.4.3，按版本号门控不可靠，运行时改用能力探测（能否加载 `ClientImportSupport` 且通道可用），失败则回退命令通道；1.4.4 实际发布后复核声明。元数据不硬锁版本（Forge 依赖下限 1.4.3），避免 1.4.3 上直接拒绝加载。
+8. **Forge 按钮状态**：Forge 侧按钮的 active 会被重置为 false（提示框正常但点击不派发）。控制器在 tick 与悬浮期间恢复 active；2026-11-30 Forge 实机 PASS。
+9. **JEI Forge 与 Forge 版本组合**：JEI Forge 15.75.0.244 + Forge 47.2.0 在 JEI 自身的 mod 名 tooltip 路径报一次 `NoSuchMethodError`（JEI 捕获后继续，不影响附属）。升级 Forge 或换 JEI 版本可消除。
 
 ## 9. 已排除的技术路线（勿重复尝试）
 
@@ -175,14 +182,17 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 
 ## 10. 构建与工具链
 
-- 工具链：fabric-loom 1.17.20 + Gradle 9.8.0，与 JEI 1.20.1 分支同款。JEI 15.75.x 的模块元数据由 loom 1.17.20 构建，旧版 loom 消费会报 "Mod was built with a newer version of Loom"。
-- JVM：loom 1.17.20 要求 Gradle 本体跑在 JDK 21+；模组字节码仍是 Java 17，由 toolchain 指定（`org.gradle.java.installations.paths`）。构建入口 `.\build-local-17.bat build`，脚本内把 `JAVA_HOME` 设为 JDK 21。
-- 依赖：`modCompileOnly` 引 `jei-1.20.1-common-api`，`modRuntimeOnly` 引 `jei-1.20.1-fabric`（dev 运行期带完整 JEI 便于调试），版本取 `gradle.properties` 的 `jei_version`，仓库为 maven.blamejared.com。
-- 主模组依赖（接入导入包后新增）：`modCompileOnly` 引主模组的公共 API（`ClientImportSupport`、`TaskImportPackets.Receipt`），运行期依赖可选；调用隔离在独立桥接类，主模组缺席时不加载。Forge 侧无法绕开该依赖，原因见 §7.1。
-- 本地联调（2026-11-29 已确认可用）：主模组本地构建的三个 dev jar（`common` / `fabric` / `forge` 的 `build/devlibs/*-1.4.3-dev.jar`）均已含 `ClientImportSupport` 与 `TaskImportPackets`。编译期指向 devlibs，运行期把生产 jar 或 dev jar 放入测试实例 mods。对外声明的最低主模组版本为 1.4.4；**运行时用能力探测而非版本号**——本地 jar 版本号仍是 1.4.3，能加载 `ClientImportSupport` 且 `isAvailable()` 为真才走包通道。
-- mixin：`loom { mixin { useLegacyMixinAp = true } }` 必须显式开启——loom 1.17 起默认关闭，不开启就不生成 refmap，运行期解析失败。注入目标的描述符必须与实际方法一致：`KeyboardHandler.keyPress` 实为 `(JIIII)V` 五参，写成 `(JIII)V` 会导致 refmap 映射失败、运行期崩溃。
-- 实机环境：实例需要 JEI ≥ 15.38 并带上 `mezz_config`（JEI 15.75 的硬依赖）；maven 缓存里的 JEI jar 是未处理的模板形态，运行时 jar 要取 Modrinth Release。
-- 已知可移植性问题：`gradle.properties` 与 `build-local-17.bat` 写死了本机 JDK 路径（待办见 `TODO.md`）。
+- 结构：`settings.gradle.kts` 引入 `common` / `fabric` / `forge` 三个子项目。`common` 用 architectury-loom 编译核心代码并生成 mixin refmap 所需的注解处理；`fabric` / `forge` 各自应用 architectury-loom、打包 `common` 输出并生成自己命名空间的 refmap。
+- 工具链：**architectury-loom 1.17.491 + Gradle 9.8.0**（architectury-loom 与 fabric-loom 1.17 同代，额外支持 Forge，并能消费 JEI 15.75.x 的新版 loom 模块元数据）。`forge` 子项目用 `forge/gradle.properties` 的 `loom.platform=forge` 声明平台（loom 1.17 起旧属性 `loom.forge` 废弃）。
+- JVM：loom 1.17 要求 Gradle 本体跑在 JDK 21+；模组字节码仍是 Java 17，由 toolchain 指定（`org.gradle.java.installations.paths`）。构建入口 `.\build-local-17.bat build`，脚本内把 `JAVA_HOME` 设为 JDK 21。
+- 依赖：`common` 用 `modCompileOnly` 引 `jei-1.20.1-common-api`；`fabric` 用 `modRuntimeOnly` 引 `jei-1.20.1-fabric`（dev 运行期便于调试），版本取 `gradle.properties` 的 `jei_version`，仓库为 maven.blamejared.com。Forge 侧不需要 JEI 参与编译（JEI 相关代码都在 common）。
+- 主模组依赖：`compileOnly` 引主模组 common dev jar（`ClientImportSupport`、`TaskImportPackets.Receipt`），运行期可选；调用隔离在独立桥接类，主模组缺席时不加载。路径由 `gradle.properties` 的 `todolist_devlibs` 指定，可用 `-Ptodolist_api_jar` 覆盖。Forge 侧无法绕开该依赖，原因见 §7.1。
+- 本地联调（2026-11-29 已确认可用）：主模组本地构建的三个 dev jar（`common` / `fabric` / `forge` 的 `build/devlibs/*-1.4.3-dev.jar`）均已含 `ClientImportSupport` 与 `TaskImportPackets`。编译期指向 devlibs，运行期把生产 jar 或 dev jar 放入测试实例 mods。对外声明的最低主模组版本为 1.4.4；**运行时用能力探测而非版本号**——本地 jar 版本号仍是 1.4.3，能加载 `ClientImportSupport` 且 `isAvailable()` 为真才走包通道。元数据不硬锁版本（Fabric `suggests` 与 Forge 依赖下限均为 1.4.3），避免 1.4.3 上直接拒绝加载。
+- 产物：`fabric/build/libs/jei-for-todolist-fabric-1.20.1-<ver>.jar`、`forge/build/libs/jei-for-todolist-forge-1.20.1-<ver>.jar`。
+- mixin：各加载器模块 `loom { mixin { useLegacyMixinAp = true } }` 必须显式开启——loom 1.17 起默认关闭，不开启就不生成 refmap。Fabric refmap 生成 intermediary 映射，Forge 生成 SRG（官方类名 + `m_*` 方法名）。注入目标描述符必须与实际方法一致：`KeyboardHandler.keyPress` 实为 `(JIIII)V` 五参。
+- 资源：`common/src/main/resources/pack.mcmeta` 必须有，否则 Forge 启动会提示「未能加载有效的 ResourcePackInfo」。
+- 实机环境：实例需要 JEI ≥ 15.38 并带上 `mezz_config`（JEI 15.75 的硬依赖）；maven 缓存里的 JEI jar 是未处理的模板形态，运行时 jar 要取 Modrinth Release。Forge 实例实测 JEI Forge 15.75.0.244 与 Forge 47.2.0 组合会在 JEI 自身 tooltip 路径报一次 `NoSuchMethodError`（捕获后继续，不影响附属按钮）。
+- 已知可移植性问题：`gradle.properties` 与 `build-local-17.bat` 写死了本机 JDK 路径（待办见 `TODO.md`）；architectury-loom 的插件标记未必在离线缓存，`settings.gradle.kts` 用 `resolutionStrategy` 直接映射到已缓存的模块。
 
 ## 11. 过程记录索引
 
