@@ -96,12 +96,16 @@ jei-for-todolist/
 
 ### P0 接入导入包（Fabric + Forge）
 
+> 状态：Fabric 侧代码已完成并离线构建通过（2026-11-29），待实机验证；Forge 侧随模块拆分进行。
+
 1. 新增主模组桥接层，用 `ClientImportSupport.requestImport` 替换命令直发作为主通道。
 2. 回执映射为 Toast 文案，按结果码分类提示（成功计数 / 项目不存在 / 无权限 / 存储失败 / 校验失败）。
 3. 兜底：能力探测失败（主模组缺席或版本不含导入包）→ 走现有文件 + 命令 / 剪贴板通道。
 4. 实机：非作弊单人（非 OP）、专用服、局域网客机各一轮。
 
 ### P0 配方变体目标（tag + NBT）
+
+> 状态：代码已完成并离线构建通过（2026-11-29），待实机验证。
 
 1. 用 `IRecipeSlotView#getTagKey()` 判定 tag 输入，生成 `#namespace:path` 目标；标题用 `[item:#namespace:path]`。
 2. 槽位物品带 NBT 时，按配方给出的物品栈生成 `id{nbt}` 目标（不筛选键）；标题用 `[item:id{nbt}]`。

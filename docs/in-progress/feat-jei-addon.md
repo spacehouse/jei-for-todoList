@@ -21,7 +21,7 @@
 
 | # | 决策项 | 立项结论 | 落地状态 |
 |---|---|---|---|
-| 1 | 落库通道 | C 双通道：附属唯一产物是任务导入格式 JSON；主模组在场时内存直调导入服务，不在场时落文件走命令 | **待切换**：当前实现仍是「覆盖写固定文件 + 直发导入命令」加剪贴板兜底，1.0.0 计划切到网络包。主模组的导入网络包已于 2026-11-29 完成（`TaskImportPackets` / `ClientImportSupport`），接入计划见 `ROADMAP.md` §5 P0；原内存直调方案已废弃 |
+| 1 | 落库通道 | C 双通道：附属唯一产物是任务导入格式 JSON；主模组在场时内存直调导入服务，不在场时落文件走命令 | **已切换（待实机验证）**：主模组导入网络包为主通道，文件 + 命令 + 剪贴板为兜底；原内存直调方案已废弃。实现见 §7.1 |
 | 2 | 首选集成 | JEI 先行，EMI 后接 | **改为只做 JEI**：EMI 不在本附属实现（2026-11-29 决定）。JEI 侧已落地 15.38+ 的 `addRecipeButtonFactory` 通道，适用于任意模组的配方界面 |
 | 3 | 目标平台 | 1.20.1 / Fabric，Java 17 | 已落地 |
 | 4 | 入口形态 | JEI 配方界面加按钮，不影响主模组现有功能 | 已落地：单按钮 + 悬停调整数量；附属与主模组零编译耦合，只靠命令与文件交接 |
@@ -38,7 +38,10 @@
 | `button/RecipeTodoButtonController` | 按钮行为：图标、悬浮提示（每帧续期悬停）、点击生成 |
 | `button/RecipeQuantityState` | 布局 → 数量的弱引用表；悬停会话判定；数字输入缓冲 |
 | `generate/RecipeTaskJsonBuilder` | 读取配方布局的槽位，构建导入 JSON v1 |
-| `bridge/TodoDelivery` | 投递：覆盖写固定文件，直发导入命令或剪贴板兜底；Toast 提示 |
+| `bridge/TodoDelivery` | 投递：导入包优先，文件 + 命令 / 剪贴板兜底；Toast 提示 |
+| `bridge/MainModSupport` | 主模组能力探测与调用入口（存在性判断 + 能力探测） |
+| `bridge/MainModImportBridge` | 主模组 API 隔离桥：直接引用 `ClientImportSupport`，仅主模组在场时加载 |
+| `bridge/ImportOutcome` | 与主模组解耦的回执类型（成功 / 结果码 / 计数） |
 | `bridge/ScreenScrollWatcher` | 输入事件桥：判定悬停期的滚轮 / 按键是否消费，并写入数量状态（类名沿用早期只处理滚轮时的命名） |
 | `mixin/MouseHandlerMixin` | 原版 `MouseHandler.onScroll(JDD)V` HEAD 注入，事件被消费时取消原版分发 |
 | `mixin/KeyboardHandlerMixin` | 原版 `KeyboardHandler.keyPress(JIIII)V` HEAD 注入，事件被消费时取消原版分发 |
@@ -82,8 +85,9 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 合并：跨槽位的同物品合并求和（主模组 E11 语义）。
 - 任务树：目标任务（`id=target`，根任务）+ 每种材料一条子任务（`id=m0…`，`parentId=target`）；标题为 `收集 [item:<物品ID>] ×<数量>`；触发器一律 `ITEM_COLLECT`（E12 语义）。
 - 数量语义是「按该配方做 N 次」：目标数量 = 单次产出 × N，材料数量 = 合计消耗 × N。
-- tag 多候选输入（如箱子可由任意木板合成）：**现状**按 JEI 当前显示的变体记录（所见即所得），并给该材料任务的 `description` 附说明。主模组已支持 tag 级目标（`TriggerTarget` 的 `#tag`），且 JEI 的 `IRecipeSlotView#getTagKey()` 可取到标签，计划改为生成 `#namespace:path` 目标并去掉说明文案，见 `TODO.md`。
-- NBT 变体（如药水、附魔书）：**现状**同样按所见物品记录，但只写裸 ID。计划改为按配方给出的物品栈生成 `id{nbt}`（不筛选 NBT 键），标题用 `[item:id{nbt}]`，见 `TODO.md`。
+- tag 输入（如箱子可由任意木板合成）：槽位 `getTagKey()` 有值且为物品标签时，生成 `#namespace:path` 目标，标题用 `[item:#namespace:path]`，不再附候选说明。
+- 带 NBT 的物品（如药水、附魔书）：按配方给出的物品栈生成 `id{nbt}`（不筛选 NBT 键），标题用 `[item:id{nbt}]`。
+- 兜底：槽位没有标签但存在多候选时，按所见变体记录，并在该材料任务 `description` 附 `tag_note` 说明。
 - 上限：单批最多 500 条（含目标任务），与主模组 `TaskImporter.MAX_TASKS` 一致。
 
 示例（箱子 ×1，木板为 tag 输入；字段顺序与代码一致，中文标题取决于客户端语言）：
@@ -126,17 +130,17 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 提示用原版系统 Toast（`SystemToast.multiline`，token 借用 `PERIODIC_NOTIFICATION`）：渲染在 Screen 之上、自动消失、不进聊天记录。
 - 落库位置：`/todo import` 不带项目参数时，任务落入玩家当前激活的个人项目；激活项目不是个人项目时回退到默认个人项目（主仓库 `CommandBootstrap#resolveProjectIdForCommandTaskAdd`）。
 
-### 7.1 目标形态：接入主模组导入网络包（待实现）
+### 7.1 导入网络包（已实现，待实机验证）
 
-主模组 2026-11-29 已在 1.20.1 主线完成导入网络包，附属计划把下面这条作为主通道：
+主模组 2026-11-29 在 1.20.1 主线完成导入网络包，附属 2026-11-29 完成接入：
 
 - 客户端 API：`ClientImportSupport.isAvailable()` / `requestImport(json, projectSelector)` / `addReceiptListener`；附属不自行编码包。
 - 通道：`todolist:import_tasks`、`todolist:import_tasks_chunked`、`todolist:import_tasks_result`。
 - 上限：JSON 5 MiB、500 条；编码后超过 28000 字节自动分块。
 - 权限：不检查命令权限，任何玩家可写自己的个人任务桶；服务端仍校验项目归属。
-- 回执：结果码 + 计数（`ok` / `validation_failed` / `project_not_found` / `project_not_personal` / `project_not_allowed` / `storage_failed` 等），文案由附属映射。
+- 回执：结果码 + 计数（`ok` / `validation_failed` / `project_not_found` / `project_not_personal` / `project_not_allowed` / `storage_failed` 等），附属按结果码映射 Toast。
 - 兜底：主模组缺席、版本低于 1.4.4 或通道不可用时，回退 §7 的「文件 + 命令 / 剪贴板」。
-- Forge 约束：主模组的 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，Forge 上只能调用 `ClientImportSupport`；因此附属对主模组有编译期依赖（`modCompileOnly`），调用须隔离在独立桥接类里。
+- Forge 约束：主模组的 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，Forge 上只能调用 `ClientImportSupport`；因此附属对主模组有编译期依赖（`compileOnly`），调用隔离在 `MainModImportBridge`，主模组缺席时不加载。
 
 ## 8. 已知限制
 
@@ -145,9 +149,9 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 1. **直通导入依赖命令权限**。`/todo import` 是主模组的 EDIT 类命令，要求 OP（权限等级 ≥ 2）或 `commandAccessMode=FULL`，而主模组默认值是 `OP_ONLY`。附属的直通门控不检查权限：在非作弊单人世界或未切到 FULL 的服务器里，命令会被服务端拒绝，玩家只收到一条原版命令错误，附属也不会回退剪贴板兜底。历次实机验证都在 `allowCommands=1` 的存档完成，没有覆盖这个场景。**主模组已提供导入网络包（不经命令权限），附属切换后解决。**
 2. **兜底通道只有世界宿主自己执行时可用**。剪贴板里的命令指向本机文件，而 `/todo import` 在服务端按服务端的游戏目录解析路径。专用服和局域网客机粘贴执行会得到「文件不存在」，这些场景目前没有可用链路；兜底文案「未检测到待办列表主模组」对专用服也不准确。**改用导入网络包后解决。**
 3. **JEI 版本区间**：`fabric.mod.json` 声明 `jei >=15.38.0`（`addRecipeButtonFactory` 的起点版本），实机只验证过 15.75.0.243。
-4. **tag 多候选**：现状按配方界面所见的变体记录（JEI 对 tag 输入会轮换显示候选物品，生成时取点击瞬间所见）。**主模组已支持 tag 级目标**（`TriggerTarget` 的 `#tag`，导入校验放行），JEI 的 `IRecipeSlotView#getTagKey()` 可取得标签，计划改为生成 `#tag` 目标。
+4. **tag 与 NBT 变体**：已按配方生成 `#tag` / `id{nbt}`，需要主模组 1.4.4+（触发器与标题 markup 同时支持）。旧版主模组会按裸字符串落库但永不匹配，属未支持版本。
 5. **单条配方粒度**：只生成目标物与直接材料，不展开深层材料。
-6. **仅个人任务**：受导入格式 v1 限制。主模组 v2 已支持团队作用域，附属侧待做项目选择。
+6. **仅个人任务**：导入包当前按个人任务落库。主模组导入格式 v2 已支持团队作用域，附属侧待做项目选择与权限提示。
 7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（导入包随该版本发布）。本地开发 jar 的版本号仍为 1.4.3，按版本号门控不可靠，运行时改用能力探测（能否加载 `ClientImportSupport` 且通道可用），失败则回退命令通道；1.4.4 实际发布后复核声明。
 
 ## 9. 已排除的技术路线（勿重复尝试）
@@ -166,7 +170,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 | 250 ms 时间窗去抖 | 改为只响应释放路径 | §7、§9 |
 | 每次生成一份时间戳文件 | 改为固定单文件覆盖写 | §7 |
 | 三键 / 两键档位方案（×1 / ×10 / ×64） | 改为单按钮 + 悬停调整 | §10 → §11 |
-| 命令直发 `/todo import` 作为主投递通道 | 降级为兜底：主模组导入网络包已可用，主通道改走包；命令通道保留给旧版主模组与大清单 | `ROADMAP.md` §0、§1 |
+| 命令直发 `/todo import` 作为主投递通道 | 已降级为兜底（2026-11-29 实现）：主通道改走导入网络包，命令通道保留给旧版主模组与大清单 | `ROADMAP.md` §0、§1 |
 
 ## 10. 构建与工具链
 

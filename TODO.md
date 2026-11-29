@@ -7,6 +7,8 @@
 ## 进行中
 
 - 【feat】JEI 配方界面「生成待办列表任务」MVP（2026-11-28 立项，MC 1.20.1 / Fabric / Java 17，modid `jei_todolist`，首个发布版本 1.0.0，尚未发布）：单按钮 + 悬停提示框调整数量（滚轮 / 上下方向键 / 数字键）+ 点击生成任务导入 JSON v1（目标 + 直接材料，全部 ITEM_COLLECT）；投递为直发 `/todo import` 与剪贴板兜底双通道。六轮实机验证后交互定稿，现行设计见 `docs/in-progress/feat-jei-addon.md`，逐轮过程见主仓库 `docs/in-progress/feat-jei-addon.md` §6~§11。本轮收尾（P0/P1 见 `ROADMAP.md` §5）：① 接入主模组导入网络包，替换命令直发；② 改为 tag 级与 NBT 变体级触发目标；③ 补 Forge 模块（本轮发布条件，与 Fabric 同批交付）；④ 立项验收项「主模组不在场时按钮仍可用」未勾选，缺无主模组实例的定向验证；⑤ JEI 只验证过 15.75.0.243，声明下限为 15.38.0
+- 【feat】接入主模组导入网络包（2026-11-29 代码完成，待实机验证）：新增 `MainModSupport` / `MainModImportBridge` / `ImportOutcome` 桥接层，导入包为主通道、文件 + 命令为兜底；回执按结果码映射 Toast；主模组缺席时桥接类不加载。离线构建已通过（1.0.0 jar）
+- 【feat】配方变体触发目标（2026-11-29 代码完成，待实机验证）：tag 槽位经 `getTagKey()` 生成 `#namespace:path`，带 NBT 的物品按配方变体生成 `id{nbt}`；标题 markup 同步；离线构建已通过
 
 ## 待同步
 
@@ -20,8 +22,6 @@
 
 ### 本轮（Stable 1.20.1）
 
-- 【feat】接入主模组导入网络包（P0）：用 `ClientImportSupport.requestImport` 替换命令直发作为主通道，回执映射 Toast；主模组缺席或低于 1.4.4 时回退现有文件 + 命令 / 剪贴板。新增主模组桥接层，`modCompileOnly` 依赖，调用隔离在独立类里避免主模组缺席时类加载失败。验收：非作弊单人（非 OP）、专用服、局域网客机各一轮。协议要点见 `ROADMAP.md` §1.1
-- 【feat】配方变体触发目标（P0）：主模组 `TriggerTarget` 已支持 `#tag` 与 `id{nbt}`，JEI 侧可用 `IRecipeSlotView#getTagKey()` 取标签、用槽位物品栈取 NBT。tag 输入生成 `#namespace:path`，带 NBT 的物品按配方给出的变体生成 `id{nbt}`（不筛选 NBT 键）；标题相应改为 `[item:#...]` / `[item:...{nbt}]`，去掉「存在多种可选物品」说明文案；取不到 tag key 且无 NBT 时保持裸 ID。验收：箱子（tag）与药水 / 附魔书（NBT 变体）各一轮
 - 【feat】Forge 模块（P0，本轮发布条件）：主模组 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，只能调用 `ClientImportSupport`。按主模组方式拆 `common` / `fabric` / `forge`，补 Forge 元数据、入口与 mixin 注册；验证 Forge 下的调用可用性、类加载隔离。实机：Forge 实例的按钮、数量调整与导入全通
 - 【fix】清理代码走查缺陷（P1）：滚轮日志刷屏（`MouseHandlerMixin` 每次事件无条件打 INFO 且每次新建 logger）；数量文案与语义不一致（提示写「目标数量 N」，N 实为配方执行次数，单次产出大于 1 时结果与文案不符，需定改文案还是改语义）
 - 【chore】工程项（P1）：两份 lang 的重复键、过期注释与未使用字段；补 `.gitattributes` / `.editorconfig`；`gradle.properties` 与 `build-local-17.bat` 写死本机 JDK 路径
