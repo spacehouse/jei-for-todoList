@@ -16,6 +16,10 @@ base {
 }
 
 loom {
+    forge {
+        // Forge 1.20.1 通过 MANIFEST.MF 的 MixinConfigs 加载 mixin，并由此触发 refmap 写入
+        mixinConfig("jei_todolist.mixins.json")
+    }
     mixin {
         // mixin 在加载器模块内编译，refmap 由本模块按 Forge（SRG）命名空间生成
         useLegacyMixinAp = true
