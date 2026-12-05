@@ -7,7 +7,6 @@
   "gui.jei_todolist.message.saved_clip": "No usable todoList import channel; import command copied to clipboard",
   "gui.jei_todolist.message.no_output": "This recipe has no output item.",
   "gui.jei_todolist.message.write_failed": "Failed to write import file: %s",
-  "gui.jei_todolist.message.import_success": "Imported %s tasks",
   "gui.jei_todolist.message.import_failed": "Import failed",
   "gui.jei_todolist.import.reason.validation_failed": "Task validation failed",
   "gui.jei_todolist.import.reason.project_not_found": "Target project not found",

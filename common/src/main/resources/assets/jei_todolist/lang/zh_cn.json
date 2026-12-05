@@ -7,7 +7,6 @@
   "gui.jei_todolist.message.saved_clip": "未检测到可用的待办列表导入通道，导入命令已复制到剪贴板",
   "gui.jei_todolist.message.no_output": "该配方没有产物物品。",
   "gui.jei_todolist.message.write_failed": "导入文件写入失败：%s",
-  "gui.jei_todolist.message.import_success": "已导入 %s 条待办任务",
   "gui.jei_todolist.message.import_failed": "导入失败",
   "gui.jei_todolist.import.reason.validation_failed": "任务内容校验未通过",
   "gui.jei_todolist.import.reason.project_not_found": "目标项目不存在",

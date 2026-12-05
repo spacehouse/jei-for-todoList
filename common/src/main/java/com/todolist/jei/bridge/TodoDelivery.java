@@ -18,8 +18,8 @@ import java.util.Map;
  * 投递层：把任务导入 JSON 送抵 todoList 主模组。
  *
  * <p>主通道（首选）：主模组导入网络包。调用 {@link MainModSupport#requestImport}，
- * 由服务端落库并回执 {@link ImportOutcome}，结果以系统 Toast 提示。该通道不检查命令权限，
- * 适用非作弊单人、专用服与局域网客机。</p>
+ * 由服务端落库并回执 {@link ImportOutcome}：成功时静默（HUD 即时刷新即反馈），失败以系统 Toast 提示。
+ * 该通道不检查命令权限，适用非作弊单人、专用服与局域网客机。</p>
  *
  * <p>兜底通道（主模组缺席、版本不含导入包或通道不可用）：固定单文件覆盖写
  * {@code config/jei_todolist/import.json}，单人 / 局域网主机直发 {@code /todo import} 命令，
@@ -115,17 +115,13 @@ public final class TodoDelivery {
     }
 
     /**
-     * 处理主模组导入回执：成功提示导入条数，失败按结果码提示原因。
+     * 处理主模组导入回执：成功时静默（HUD 即时刷新即反馈，成功路径不弹 Toast），失败按结果码提示原因。
      *
      * @param outcome 导入回执
      */
     public static void onImportReceipt(ImportOutcome outcome) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft == null || outcome == null) {
-            return;
-        }
-        if (outcome.success()) {
-            toast("gui.jei_todolist.message.import_success", null, outcome.total());
+        if (minecraft == null || outcome == null || outcome.success()) {
             return;
         }
         LOGGER.warn("[jei_todolist] 导入失败 code={} errors={}", outcome.code(), outcome.errors());
