@@ -24,10 +24,7 @@ public class MouseHandlerMixin {
      */
     @Inject(method = "onScroll(JDD)V", at = @At("HEAD"), cancellable = true)
     private void jeiTodolist$onScroll(long window, double xAmount, double yAmount, CallbackInfo ci) {
-        org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger("jei_todolist.mixin");
-        boolean consumed = ScreenScrollWatcher.tryConsumeScroll(window, xAmount, yAmount);
-        log.info("[jei_todolist] onScroll fired w={} y={} consumed={}", window, yAmount, consumed);
-        if (consumed) {
+        if (ScreenScrollWatcher.tryConsumeScroll(window, xAmount, yAmount)) {
             ci.cancel();
         }
     }

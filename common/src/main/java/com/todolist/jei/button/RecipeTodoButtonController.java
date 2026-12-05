@@ -103,7 +103,7 @@ public class RecipeTodoButtonController implements IIconButtonController {
     @Override
     public boolean onPress(IJeiUserInput input) {
         if (input.isSimulate()) {
-            LOGGER.info("[jei_todolist] onPress ignored (simulate path)");
+            LOGGER.debug("[jei_todolist] onPress ignored (simulate path)");
             return true;
         }
         LOGGER.info("[jei_todolist] onPress handling (release path, quantity x{})",
