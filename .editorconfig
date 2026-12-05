@@ -1,0 +1,8 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+
+[*.{java,kt,kts,md,txt,properties,gradle,json,toml,yml,yaml}]
+charset = utf-8
