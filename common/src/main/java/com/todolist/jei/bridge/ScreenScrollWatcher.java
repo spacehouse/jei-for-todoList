@@ -15,6 +15,9 @@ public final class ScreenScrollWatcher {
     /** 与生成按钮共享的数量状态（插件注册阶段挂接）。 */
     private static volatile RecipeQuantityState state;
 
+    /**
+     * 工具类不允许实例化。
+     */
     private ScreenScrollWatcher() {
     }
 

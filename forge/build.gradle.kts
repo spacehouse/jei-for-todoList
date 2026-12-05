@@ -1,4 +1,3 @@
-import net.fabricmc.loom.util.ModPlatform
 import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.plugins.JavaPluginExtension
 

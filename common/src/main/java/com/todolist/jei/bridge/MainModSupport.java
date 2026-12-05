@@ -23,6 +23,9 @@ public final class MainModSupport {
     /** 回执监听是否已注册（插件注册阶段只注册一次）。 */
     private static boolean receiptListenerRegistered;
 
+    /**
+     * 工具类不允许实例化。
+     */
     private MainModSupport() {
     }
 

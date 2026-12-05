@@ -36,9 +36,6 @@ public final class TodoDelivery {
     /** 固定导出文件名：每次生成覆盖写，避免时间戳文件堆积。 */
     private static final String EXPORT_FILE = "import.json";
 
-    /** 主模组 modid（兜底通道的直通检测用）。 */
-    private static final String MAIN_MOD_ID = "todolist";
-
     /** 聊天命令包长度上限（ServerboundChatCommandPacket 256 字符）。 */
     private static final int MAX_COMMAND_LENGTH = 256;
 
@@ -59,6 +56,9 @@ public final class TodoDelivery {
         "invalid_request", "gui.jei_todolist.import.reason.invalid_request"
     );
 
+    /**
+     * 工具类不允许实例化。
+     */
     private TodoDelivery() {
     }
 
@@ -109,7 +109,7 @@ public final class TodoDelivery {
      */
     private static boolean canAutoImport(Minecraft minecraft, String command) {
         return minecraft.getSingleplayerServer() != null
-            && PlatformSupport.isModLoaded(MAIN_MOD_ID)
+            && MainModSupport.isPresent()
             && minecraft.player != null
             && command.length() <= MAX_COMMAND_LENGTH;
     }

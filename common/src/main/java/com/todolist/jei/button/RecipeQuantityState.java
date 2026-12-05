@@ -10,17 +10,17 @@ import java.util.WeakHashMap;
  * 配方布局 → 目标数量 的共享状态：生成按钮的悬浮提示实时读取，滚轮 / 上下方向键 / 数字键调整，
  * 点击按当前数量生成。
  *
- * <p>按布局对象弱引用持有，布局关闭后自动可回收；数量默认 1，下限 1、上限 9999。
+ * <p>按布局对象弱引用持有，布局关闭后自动可回收；数量默认 1，范围 [1, 99,999,999]。
  * 同时承载悬停会话（悬浮提示每帧续期，会话中断后重悬停时数量重置 1）与数字输入缓冲
  * （1.5s 内连输的数字按十进制拼接，如 "1"、"6" → 16）。
- * 所有读写都发生在客户端渲染线程，无需并发保护。</p>
+ * 正常读写发生在客户端渲染线程，容器与热点字段保留基础线程安全防御。</p>
  */
 public final class RecipeQuantityState {
 
     /** 数量下限。 */
     private static final int MIN = 1;
 
-    /** 数量上限（9 位数字全覆盖；乘法侧另用 long 运算 + int 上限钳制防溢出）。 */
+    /** 数量上限（8 位十进制全覆盖；乘法侧另用 long 运算 + int 上限钳制防溢出）。 */
     private static final int MAX = 99_999_999;
 
     /** 悬停存活窗口（毫秒）：悬浮提示每帧续期，窗口过期即视为离开（重悬停时重置数量）。 */
@@ -45,6 +45,9 @@ public final class RecipeQuantityState {
     /** 最后一个数字输入的时间戳（毫秒）。 */
     private long lastDigitMs;
 
+    /**
+     * 私有构造：通过 {@link #create()} 创建实例。
+     */
     private RecipeQuantityState() {
     }
 
@@ -78,7 +81,7 @@ public final class RecipeQuantityState {
     }
 
     /**
-     * 以滚轮 / 方向键步长调整当前悬停布局的数量（delta 为 ±1），结果钳制在 [1, 9999]；
+     * 以滚轮 / 方向键步长调整当前悬停布局的数量（delta 为 ±1），结果钳制在 [1, 99,999,999]；
      * 调整会清空数字输入缓冲（切换调整方式）。无悬停布局时不做任何事。
      */
     public void addHovered(int delta) {
@@ -86,14 +89,15 @@ public final class RecipeQuantityState {
         if (layout == null) {
             return;
         }
-        int next = Math.max(MIN, Math.min(MAX, get(layout) + delta));
-        quantities.put(layout, next);
+        long next = (long) get(layout) + delta;
+        int clamped = (int) Math.max(MIN, Math.min(MAX, next));
+        quantities.put(layout, clamped);
         this.digitBuffer = -1;
     }
 
     /**
      * 数字键输入：1.5s 内连输按十进制拼接（"1"、"6" → 16），超时重新开始；
-     * 结果写入当前悬停布局的数量（钳制 [1, 9999]）。无悬停布局时不做任何事。
+     * 结果写入当前悬停布局的数量（钳制在 [1, 99,999,999]）。无悬停布局时不做任何事。
      *
      * @param digit 0 ~ 9
      */
@@ -103,8 +107,8 @@ public final class RecipeQuantityState {
             return;
         }
         long now = System.currentTimeMillis();
-        int base = (this.digitBuffer < 0 || now - this.lastDigitMs > DIGIT_IDLE_MS) ? 0 : this.digitBuffer;
-        this.digitBuffer = Math.min(MAX, base * 10 + digit);
+        long base = (this.digitBuffer < 0 || now - this.lastDigitMs > DIGIT_IDLE_MS) ? 0L : this.digitBuffer;
+        this.digitBuffer = (int) Math.min(MAX, base * 10L + digit);
         quantities.put(layout, Math.max(MIN, this.digitBuffer));
         this.lastDigitMs = now;
     }

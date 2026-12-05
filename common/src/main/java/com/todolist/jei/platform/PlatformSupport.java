@@ -27,6 +27,9 @@ public final class PlatformSupport {
     /** 当前平台实现。 */
     private static volatile Platform platform;
 
+    /**
+     * 工具类不允许实例化。
+     */
     private PlatformSupport() {
     }
 
