@@ -37,8 +37,9 @@
 | `button/RecipeTodoButtonFactory` | JEI 每创建一条配方布局回调一次，为该布局生成一个控制器；所有布局共享同一份数量状态 |
 | `button/RecipeTodoButtonController` | 按钮行为：图标、悬浮提示（每帧续期悬停）、点击生成；tick 与悬浮时恢复 active（Forge 兼容） |
 | `button/RecipeQuantityState` | 布局 → 数量的弱引用表；悬停会话判定；数字输入缓冲 |
-| `generate/RecipeTaskJsonBuilder` | 读取配方布局的槽位，构建导入 JSON |
-| `bridge/TodoDelivery` | 投递：导入包优先，文件 + 命令 / 剪贴板兜底；Toast 提示 |
+| `generate/RecipeTaskJsonBuilder` | JEI / MC 适配入口：从配方布局提取槽位快照，委派给纯逻辑构建器；桥接原版 `I18n` 文案 |
+| `generate/RecipeImportDocumentBuilder` | 任务导入文档纯逻辑（与 MC / JEI 运行时解耦，可离线单测）：目标判定、材料合并、饱和算术、JSON 序列化 |
+| `bridge/TodoDelivery` | 投递：导入包优先，文件 + 命令 / 剪贴板兜底；成功静默，失败与兜底时 Toast 提示 |
 | `bridge/MainModSupport` | 主模组能力探测与调用入口（存在性判断 + 能力探测） |
 | `bridge/MainModImportBridge` | 主模组 API 隔离桥：直接引用 `ClientImportSupport`，仅主模组在场时加载 |
 | `bridge/ImportOutcome` | 与主模组解耦的回执类型（成功 / 结果码 / 计数） |
@@ -64,7 +65,8 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
                ├─ 无产物 ──► Toast「该配方没有产物物品。」
                └─ 有产物 ──► TodoDelivery.deliverImportJson
                                ├─ 主模组导入包可用 ──► ClientImportSupport.requestImport（主通道）
-                               │                         └─ 回执 ──► Toast
+                               │                         └─ 回执 ──► 成功：静默（HUD 即时刷新即反馈）
+                               │                                    失败：系统 Toast（按结果码）
                                └─ 否则 ──► 覆盖写 config/jei_todolist/import.json
                                             ├─ 单人/局域网主机且主模组在场 ──► 直发 /todo import
                                             └─ 否则 ──► 命令写入剪贴板 + 系统 Toast
@@ -94,6 +96,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 带 NBT 的物品（如药水、附魔书）：按配方给出的物品栈生成 `id{nbt}`（不筛选 NBT 键），标题用 `[item:id{nbt}]`。
 - 兜底：槽位没有标签但存在多候选时，按所见变体记录，并在该材料任务 `description` 附 `tag_note` 说明。
 - 上限：单批最多 500 条（含目标任务），与主模组 `TaskImporter.MAX_TASKS` 一致。
+- 纯逻辑落在 `generate/RecipeImportDocumentBuilder`：输入是与 JEI / MC 类型解耦的 `SlotSnapshot` 列表，文案经 `TextProvider` 注入（运行时为 `I18n`，单测为确定性实现）。同物品合并为饱和加法、倍率为饱和乘法（均钳制到 `Integer.MAX_VALUE`），倍率小于 1 时按 1 处理；空 NBT（`null` / 空串 / `{}`）归约为裸 ID。离线自测 `common/src/test/.../RecipeImportDocumentBuilderTestMain`，由 `:common:recipeTaskJsonTest` 执行并挂入 `:common:check`。
 
 示例（箱子 ×1，木板为 tag 输入；字段顺序与代码一致，中文标题取决于客户端语言）：
 
@@ -143,17 +146,19 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 通道：`todolist:import_tasks`、`todolist:import_tasks_chunked`、`todolist:import_tasks_result`。
 - 上限：JSON 5 MiB、500 条；编码后超过 28000 字节自动分块。
 - 权限：不检查命令权限，任何玩家可写自己的个人任务桶；服务端仍校验项目归属。
-- 回执：结果码 + 计数（`ok` / `validation_failed` / `project_not_found` / `project_not_personal` / `project_not_allowed` / `storage_failed` 等），附属按结果码映射 Toast。
+- 回执：结果码 + 计数（`ok` / `validation_failed` / `project_not_found` / `project_not_personal` / `project_not_allowed` / `storage_failed` 等）。**成功时静默，不弹 Toast**（沿用主仓库 §9 第四轮的交互定稿「成功路径不弹 Toast」，反馈靠 HUD 即时刷新；包通道成功时主模组也只写日志、不发聊天消息）；失败按结果码映射系统 Toast。2026-12-05 去掉了 11-29 接入时加在成功回执上的「已导入 N 条待办任务」Toast 及其语言键，Fabric / Forge 单机实机 PASS（`smoke-reports/20261201-addon-p0-verify/` 的 `*-sp-toast-2-after-click.png`）。
+- 注意区分：主模组自己的「任务完成」通知（`TodoToastRenderer`）在任何任务完成时出现。若导入的收集目标玩家身上已经有（如测试存档里手持箱子），任务会瞬间判定完成并触发该通知，这不是附属的提示。
 - 兜底：主模组缺席、版本低于 1.4.4 或通道不可用时，回退 §7 的「文件 + 命令 / 剪贴板」。
 - Forge 约束：主模组的 Forge 网络是自有 `SimpleChannel`，第三方无法直接发包，Forge 上只能调用 `ClientImportSupport`；因此附属对主模组有编译期依赖（`compileOnly`），调用隔离在 `MainModImportBridge`，主模组缺席时不加载。
-- 实机验证（2026-11-29，`smoke-reports/20261129-addon-import/`）：箱子配方点击 → 服务端落库 2 条（父 1 / 子 1）→ 回执 `success=true code=ok`；H2 断言 tag 目标 `#minecraft:planks` 与 NBT 目标 `minecraft:potion{Potion:"minecraft:healing"}` 落库正确。未覆盖非 OP / 专用服 / 局域网客机。
+- 实机验证（2026-11-29，`smoke-reports/20261129-addon-import/`）：箱子配方点击 → 服务端落库 2 条（父 1 / 子 1）→ 回执 `success=true code=ok`；H2 断言 tag 目标 `#minecraft:planks` 与 NBT 目标 `minecraft:potion{Potion:"minecraft:healing"}` 落库正确。
+- 权限与跨端验证（2026-12-01，`smoke-reports/20261201-addon-p0-verify/`）：Fabric 非作弊单人（`allowCommands=0`）PASS；Fabric 专用服（`commandAccessMode=OP_ONLY`，非 OP 账号）跨 TCP 导入包 PASS，服务端日志 `[task-import] imported 2 personal tasks`。两场都没有做「同一账号同一配置下 `/todo import` 被拒」的反向对照，「不经命令权限」同时依据主模组文档的权限语义。Forge 专用服未覆盖（Forge 握手需经服务器列表 ping，本机直启环境未跑通）。
 
 ## 8. 已知限制
 
-第 1、2 条是 2026-11-29 的代码走查结论（附属源码 + 主仓库 `CommandBootstrap`），尚未实机验证；主模组的导入网络包完成后，这两条改由「接入导入包」（`ROADMAP.md` §5 P0）解决，切换前仍然存在。其余来自实机记录。
+第 1、2 条是 2026-11-29 的代码走查结论（附属源码 + 主仓库 `CommandBootstrap`），均已由「接入导入包」解决（第 1 条 2026-12-01 非作弊单人 / Fabric 专用服实机证实），仅作历史保留。其余来自实机记录。
 
-1. **直通导入依赖命令权限**。`/todo import` 是主模组的 EDIT 类命令，要求 OP（权限等级 ≥ 2）或 `commandAccessMode=FULL`，而主模组默认值是 `OP_ONLY`。附属的直通门控不检查权限：在非作弊单人世界或未切到 FULL 的服务器里，命令会被服务端拒绝，玩家只收到一条原版命令错误，附属也不会回退剪贴板兜底。历次实机验证都在 `allowCommands=1` 的存档完成，没有覆盖这个场景。**主模组已提供导入网络包（不经命令权限），附属切换后解决。**
-2. **兜底通道只有世界宿主自己执行时可用**。剪贴板里的命令指向本机文件，而 `/todo import` 在服务端按服务端的游戏目录解析路径。专用服和局域网客机粘贴执行会得到「文件不存在」，这些场景目前没有可用链路；兜底文案「未检测到待办列表主模组」对专用服也不准确。**改用导入网络包后解决。**
+1. **（已解决）直通导入依赖命令权限**。`/todo import` 是主模组的 EDIT 类命令，要求 OP 或 `commandAccessMode=FULL`；旧直通门控不检查权限。**改走导入网络包后解决，兜底命令通道只在主模组缺席 / 旧版时触发。**
+2. **（已解决）兜底通道只有世界宿主自己执行时可用**。剪贴板里的命令指向本机文件，专用服和局域网客机粘贴执行会得到「文件不存在」。**改用导入网络包后解决。**
 3. **JEI 版本区间**：`fabric.mod.json` 声明 `jei >=15.38.0`（`addRecipeButtonFactory` 的起点版本），实机只验证过 15.75.0.243。
 4. **tag 与 NBT 变体**：已按配方生成 `#tag` / `id{nbt}`，需要主模组 1.4.4+（触发器与标题 markup 同时支持）。旧版主模组会按裸字符串落库但永不匹配，属未支持版本。
 5. **单条配方粒度**：只生成目标物与直接材料，不展开深层材料。
@@ -161,6 +166,8 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（导入包随该版本发布）。本地开发 jar 的版本号仍为 1.4.3，按版本号门控不可靠，运行时改用能力探测（能否加载 `ClientImportSupport` 且通道可用），失败则回退命令通道；1.4.4 实际发布后复核声明。元数据不硬锁版本（Forge 依赖下限 1.4.3），避免 1.4.3 上直接拒绝加载。
 8. **Forge 按钮状态**：Forge 侧按钮的 active 会被重置为 false（提示框正常但点击不派发）。控制器在 tick 与悬浮期间恢复 active；2026-11-30 Forge 实机 PASS。
 9. **JEI Forge 与 Forge 版本组合**：JEI Forge 15.75.0.244 + Forge 47.2.0 在 JEI 自身的 mod 名 tooltip 路径报一次 `NoSuchMethodError`（JEI 捕获后继续，不影响附属）。升级 Forge 或换 JEI 版本可消除。
+10. **Forge 专用服联机**：Forge 握手要求两端网络渠道一致（JEI 的硬依赖 `mezz_config` 在客户端注册了渠道），服务端须同装 JEI + `mezz_config`；且 Forge 客户端须经服务器列表 ping 才走 modded 握手。2026-12-01 未能在本机直启环境下跑通，记为未覆盖；跨 TCP 导入包链路已由 Fabric 专用服覆盖。
+11. **数量文案与语义**：提示写「目标数量 N」，N 实为配方执行次数，单次产出大于 1 时（木板、火把等）结果与文案不符。2026-12-01 用户决定暂不处理，见 `TODO.md` 计划中。
 
 ## 9. 已排除的技术路线（勿重复尝试）
 
@@ -184,7 +191,10 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 
 - 结构：`settings.gradle.kts` 引入 `common` / `fabric` / `forge` 三个子项目。`common` 用 architectury-loom 编译核心代码并生成 mixin refmap 所需的注解处理；`fabric` / `forge` 各自应用 architectury-loom、打包 `common` 输出并生成自己命名空间的 refmap。
 - 工具链：**architectury-loom 1.17.491 + Gradle 9.8.0**（architectury-loom 与 fabric-loom 1.17 同代，额外支持 Forge，并能消费 JEI 15.75.x 的新版 loom 模块元数据）。`forge` 子项目用 `forge/gradle.properties` 的 `loom.platform=forge` 声明平台（loom 1.17 起旧属性 `loom.forge` 废弃）。
-- JVM：loom 1.17 要求 Gradle 本体跑在 JDK 21+；模组字节码仍是 Java 17，由 toolchain 指定（`org.gradle.java.installations.paths`）。构建入口 `.\build-local-17.bat build`，脚本内把 `JAVA_HOME` 设为 JDK 21。
+- JVM：loom 1.17 要求 Gradle 本体跑在 JDK 21+；模组字节码仍是 Java 17，由 toolchain 指定。构建入口 `.\build-local-17.bat build`：优先读 `JAVA_21_HOME`（Gradle 运行时）与 `JAVA_17_HOME`（toolchain）环境变量，未设置时回退探测本机 `D:\JAVA\JDK` 下的安装；`gradle.properties` 不再写死本机路径，Gradle 未自动发现 Java 17 时用 `-Porg.gradle.java.installations.paths=<jdk17>` 指定。
+- **Forge mixin 注册**：`forge/build.gradle.kts` 必须声明 `loom { forge { mixinConfig("jei_todolist.mixins.json") } }`。Forge 1.20.1 通过 `META-INF/MANIFEST.MF` 的 `MixinConfigs` 加载 mixin，缺失时 `MANIFEST.MF` 只有 `Manifest-Version`、mixin 配置也不关联 refmap，两个 mixin 根本不加载（2026-12-01 实机发现：Forge 下滚轮 / 数字键不生效；修复后复验 PASS）。Fabric 走 `fabric.mod.json`，不受影响。
+- 机制（2026-12-05 反汇编 47.2.0 的库核实）：Forge 的 `MixinPlatformAgentMinecraftForge` 只改写了 `getSideName()`，`prepare()` 继承 Mixin 原版 `MixinPlatformAgentDefault`，只读 jar MANIFEST 的 `MixinConfigs` 等属性；加载器各 jar 中没有读取 `mods.toml` `[[mixins]]` 的代码。所以 `mods.toml` 里的 `[[mixins]]` 声明单独存在时不生效，必须经 `mixinConfig(...)` 写进 MANIFEST。
+- 离线自测：`:common:recipeTaskJsonTest`（`RecipeImportDocumentBuilderTestMain`，无外部测试框架）已挂入 `:common:check`，`build` 会一并执行。
 - 依赖：`common` 用 `modCompileOnly` 引 `jei-1.20.1-common-api`；`fabric` 用 `modRuntimeOnly` 引 `jei-1.20.1-fabric`（dev 运行期便于调试），版本取 `gradle.properties` 的 `jei_version`，仓库为 maven.blamejared.com。Forge 侧不需要 JEI 参与编译（JEI 相关代码都在 common）。
 - 主模组依赖：`compileOnly` 引主模组 common dev jar（`ClientImportSupport`、`TaskImportPackets.Receipt`），运行期可选；调用隔离在独立桥接类，主模组缺席时不加载。路径由 `gradle.properties` 的 `todolist_devlibs` 指定，可用 `-Ptodolist_api_jar` 覆盖。Forge 侧无法绕开该依赖，原因见 §7.1。
 - 本地联调（2026-11-29 已确认可用）：主模组本地构建的三个 dev jar（`common` / `fabric` / `forge` 的 `build/devlibs/*-1.4.3-dev.jar`）均已含 `ClientImportSupport` 与 `TaskImportPackets`。编译期指向 devlibs，运行期把生产 jar 或 dev jar 放入测试实例 mods。对外声明的最低主模组版本为 1.4.4；**运行时用能力探测而非版本号**——本地 jar 版本号仍是 1.4.3，能加载 `ClientImportSupport` 且 `isAvailable()` 为真才走包通道。元数据不硬锁版本（Fabric `suggests` 与 Forge 依赖下限均为 1.4.3），避免 1.4.3 上直接拒绝加载。
@@ -192,7 +202,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - mixin：各加载器模块 `loom { mixin { useLegacyMixinAp = true } }` 必须显式开启——loom 1.17 起默认关闭，不开启就不生成 refmap。Fabric refmap 生成 intermediary 映射，Forge 生成 SRG（官方类名 + `m_*` 方法名）。注入目标描述符必须与实际方法一致：`KeyboardHandler.keyPress` 实为 `(JIIII)V` 五参。
 - 资源：`common/src/main/resources/pack.mcmeta` 必须有，否则 Forge 启动会提示「未能加载有效的 ResourcePackInfo」。
 - 实机环境：实例需要 JEI ≥ 15.38 并带上 `mezz_config`（JEI 15.75 的硬依赖）；maven 缓存里的 JEI jar 是未处理的模板形态，运行时 jar 要取 Modrinth Release。Forge 实例实测 JEI Forge 15.75.0.244 与 Forge 47.2.0 组合会在 JEI 自身 tooltip 路径报一次 `NoSuchMethodError`（捕获后继续，不影响附属按钮）。
-- 已知可移植性问题：`gradle.properties` 与 `build-local-17.bat` 写死了本机 JDK 路径（待办见 `TODO.md`）；architectury-loom 的插件标记未必在离线缓存，`settings.gradle.kts` 用 `resolutionStrategy` 直接映射到已缓存的模块。
+- 已知可移植性问题：architectury-loom 的插件标记未必在离线缓存，`settings.gradle.kts` 用 `resolutionStrategy` 直接映射到已缓存的模块。
 
 ## 11. 过程记录索引
 
