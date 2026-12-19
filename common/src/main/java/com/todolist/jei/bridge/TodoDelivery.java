@@ -117,6 +117,10 @@ public final class TodoDelivery {
     /**
      * 处理主模组导入回执：成功时静默（HUD 即时刷新即反馈，成功路径不弹 Toast），失败按结果码提示原因。
      *
+     * <p>26.x 起 {@code SystemToast.multiline(Minecraft, ...)} 移除，静态工厂直接收
+     * {@code ToastManager}（经 {@code Minecraft.gui} 字段取得）；addOrUpdate 对同 token
+     * 复用会替换旧提示，对一次性失败提示语义等价。</p>
+     *
      * @param outcome 导入回执
      */
     public static void onImportReceipt(ImportOutcome outcome) {
@@ -125,13 +129,12 @@ public final class TodoDelivery {
             return;
         }
         LOGGER.warn("[jei_todolist] 导入失败 code={} errors={}", outcome.code(), outcome.errors());
-        SystemToast failure = SystemToast.multiline(
-            minecraft,
+        SystemToast.addOrUpdate(
+            minecraft.gui.toastManager(),
             TOAST_TOKEN,
             Component.translatable("gui.jei_todolist.message.import_failed"),
             reasonFor(outcome.code())
         );
-        minecraft.getToastManager().addToast(failure);
     }
 
     /**
@@ -159,10 +162,7 @@ public final class TodoDelivery {
      */
     private static void toast(String titleKey, String lineKey, Object... args) {
         Component title = Component.translatable(titleKey, args);
-        SystemToast toast = lineKey == null
-            ? new SystemToast(TOAST_TOKEN, title, null)
-            : SystemToast.multiline(Minecraft.getInstance(), TOAST_TOKEN,
-                title, Component.translatable(lineKey));
-        Minecraft.getInstance().getToastManager().addToast(toast);
+        Component line = lineKey == null ? null : Component.translatable(lineKey);
+        SystemToast.addOrUpdate(Minecraft.getInstance().gui.toastManager(), TOAST_TOKEN, title, line);
     }
 }

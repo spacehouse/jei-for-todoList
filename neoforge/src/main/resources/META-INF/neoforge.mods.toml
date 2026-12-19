@@ -9,7 +9,8 @@ displayName = "JEI for todoList"
 authors = "xiaoyu"
 description = "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。"
 
-# NeoForge 经 mods.toml 的 [[mixins]] 声明加载 mixin 配置（NeoForge 自身 jar 即此做法）
+# NeoForge 经 mods.toml 的 [[mixins]] 声明加载 mixin 配置（NeoForge 自身 jar 即此做法）；
+# versionRange 占位符由 processResources 按构建属性展开
 [[mixins]]
 config = "jei_todolist.mixins.json"
 
