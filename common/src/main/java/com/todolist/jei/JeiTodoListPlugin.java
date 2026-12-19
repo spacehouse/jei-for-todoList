@@ -11,7 +11,7 @@ import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.registration.IAdvancedRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -33,8 +33,8 @@ public class JeiTodoListPlugin implements IModPlugin {
      * 返回插件唯一 ID：命名空间必须为本附属模组的 modid。
      */
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, "plugin");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(MOD_ID, "plugin");
     }
 
     /**

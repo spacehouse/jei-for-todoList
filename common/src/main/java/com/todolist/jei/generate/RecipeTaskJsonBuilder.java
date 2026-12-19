@@ -12,8 +12,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
@@ -139,7 +139,7 @@ public final class RecipeTaskJsonBuilder {
      * 物品栈 → 资源 ID 字符串（如 minecraft:iron_ingot）。
      */
     private static String itemId(ItemStack stack) {
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return key.toString();
     }
 
@@ -168,7 +168,7 @@ public final class RecipeTaskJsonBuilder {
                 // 移除类补丁（组件被置空）不构成可收集变体
                 continue;
             }
-            ResourceLocation typeId = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey());
+            Identifier typeId = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey());
             if (typeId == null) {
                 LOGGER.warn("[jei_todolist] 组件类型不在注册表中，放弃变体快照: {}", entry.getKey());
                 return null;

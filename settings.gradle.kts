@@ -22,7 +22,8 @@ pluginManagement {
 
 rootProject.name = "jei-for-todolist"
 
+// 本分支只支持 MC 1.21.11（JEI 按钮 API 在 1.21.9-1.21.11 分支内仅覆盖 1.21.11），
+// 加载器组合对齐主模组同分支：Fabric + NeoForge（无 Forge 线）。
 include("common")
 include("fabric")
-include("forge")
 include("neoforge")

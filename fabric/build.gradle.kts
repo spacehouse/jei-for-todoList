@@ -30,8 +30,8 @@ dependencies {
     mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:$loader_version")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabric_api_version")
-    compileOnly("net.fabricmc:sponge-mixin:0.13.3+mixin.0.8.5")
-    annotationProcessor("net.fabricmc:sponge-mixin:0.13.3+mixin.0.8.5")
+    compileOnly("net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7")
+    annotationProcessor("net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7")
 
     implementation(project(":common", configuration = "namedElements"))
 

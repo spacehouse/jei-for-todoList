@@ -131,7 +131,7 @@ public final class TodoDelivery {
             Component.translatable("gui.jei_todolist.message.import_failed"),
             reasonFor(outcome.code())
         );
-        minecraft.getToasts().addToast(failure);
+        minecraft.getToastManager().addToast(failure);
     }
 
     /**
@@ -163,6 +163,6 @@ public final class TodoDelivery {
             ? new SystemToast(TOAST_TOKEN, title, null)
             : SystemToast.multiline(Minecraft.getInstance(), TOAST_TOKEN,
                 title, Component.translatable(lineKey));
-        Minecraft.getInstance().getToasts().addToast(toast);
+        Minecraft.getInstance().getToastManager().addToast(toast);
     }
 }

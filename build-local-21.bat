@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem Local build entry for MC 1.21.1 target (Java 21 bytecode).
+rem Local build entry for MC 1.21.x targets, Java 21 bytecode (1.21.1 / 1.21.9-1.21.11 branches).
 rem NOTE 1: Gradle 8.11.1 and the Java 21 toolchain both run on the same JDK 21
 rem         (architectury-loom 1.13 works fine on the Gradle 8.x + JDK 21 pair).
 rem NOTE 2: Override the path via JAVA_21_HOME; when unset, a well-known local JDK 21 is probed.
