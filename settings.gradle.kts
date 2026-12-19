@@ -9,14 +9,15 @@ pluginManagement {
     }
     resolutionStrategy {
         eachPlugin {
-            // 插件标记（*.gradle.plugin）未必在离线缓存里；直接解析已缓存的 architectury-loom 模块
-            if (requested.id.id == "dev.architectury.loom") {
+            // 插件标记（*.gradle.plugin）未必在离线缓存里；直接解析已缓存的 architectury-loom 模块。
+            // 26.x 线用 loom-no-remap 变体（MC 26.1+ 去混淆，无 intermediary/refmap 链路）
+            if (requested.id.id == "dev.architectury.loom" || requested.id.id == "dev.architectury.loom-no-remap") {
                 useModule("dev.architectury:architectury-loom:$loomVersion")
             }
         }
     }
     plugins {
-        id("dev.architectury.loom") version loomVersion
+        id("dev.architectury.loom-no-remap") version loomVersion
     }
 }
 

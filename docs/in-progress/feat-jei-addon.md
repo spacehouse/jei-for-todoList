@@ -235,7 +235,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 |---|---|---|---|---|---|---|
 | `1.21.1` | 1.21.1 | Fabric + Forge + NeoForge | 19.76.1.484 | 21 | 8.11.1 / 1.13.467 | 2026-12-19 全绿（`:common:check` 7/7 + 三加载器 build PASS） |
 | `1.21.9-1.21.11` | 仅 1.21.11 | Fabric + NeoForge | 27.55.0.122 | 21 | 9.5.0 / 1.17.491 | 2026-12-19 全绿（自测 7/7 + Fabric / NeoForge build PASS） |
-| `26.1.x` | 26.1 / 26.1.1 / 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.5.0 / 1.17.491 | 进行中 |
+| `26.1.x` | 26.1 / 26.1.1 / 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.5.0 / 1.17.491 | 2026-12-19 全绿，三档 |
 | `26.2` | 26.2 | Fabric + NeoForge | 30.48.0.244 | 25 | 9.5.0 / 1.17.491 | 待开始 |
 | `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.5.0 / 1.17.491 | 待开始 |
 
@@ -264,6 +264,14 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 构建入口：`.\build-local-21.bat <tasks>`（Java 21 固定 JAVA_HOME）；`build-local-17.bat` 已随 forge 模块在本分支裁剪（1.20.1 分支仍保留）。
 - 首跑需在线拉 JEI 新线构件（blamejared maven）；FAPI / loader / NeoForge / Forge 与 loom 映射缓存本机均有。
 
-### 12.4 JEI 26.x 三线按钮 API 预检（2026-12-19）
+### 12.4 26.x 线特有适配（as-built，2026-12-19）
+
+- **MC 26.1+ 已去混淆**：游戏与全部生态产物直接使用官方名，Mojang 不再发布官方映射——`officialMojangMappings()` 直接失败。全部模块改用 architectury-loom 的 **`dev.architectury.loom-no-remap`** 插件（settings 的 eachPlugin 对两个插件 id 同样映射到 `dev.architectury:architectury-loom`）；删除 `mappings(...)`、`loom { mixin { useLegacyMixinAp } }`、sponge-mixin AP——**mixin 无 refmap**，目标串按官方名在运行期解析（`defaultRequire=1` 兜底）；依赖用普通 `implementation`/`compileOnly`/`runtimeOnly`（无 `mod*` 配置）；`implementation(project(":common"))` 平铺；`remapJar` 不存在，jar 直出。
+- **JEI 构件名随线不随档**：JEI 29.54.0.123 只发布在 `jei-26.1.2-*` 构件名下（26.1 / 26.1.1 构件名是旧版本残留），26.1 / 26.1.1 用户也安装 26.1.2 构建（Modrinth game_versions 覆盖三档）。附属用 `jei_mc` 属性（默认回退 `minecraft_version`）解析 JEI 构件名。
+- **三档矩阵驱动**：`gradle/version-matrix.properties`（键 `<档>.<属性名>`，值与主模组 26.1.x 分支同源）+ `build-local-26x.bat <档> <任务>`（Java 25 固定 JAVA_HOME；findstr 键匹配必须带尾随 `=`，否则 `minecraft_version` 会被 `minecraft_version_range` 前缀串扰；-P 参数整引号转发防止依赖范围里的 `<` `>` 被 cmd 当重定向）。
+- **元数据占位符**：`fabric.mod.json`（fabricloader / minecraft / jei）与 `neoforge.mods.toml`（neoforge / minecraft / jei versionRange）改 `${...}` 占位符，由 processResources 按档展开（`fabric_minecraft_dependency` / `minecraft_version_range` / `neoforge_loader_range` / `jei_dependency`）。
+- **26.x API 实证**（未混淆 merged jar javap）：`keyPress(long,int,KeyEvent)` / `onScroll(JDD)V` / `getToastManager()` / `getComponentsPatch()` / `Identifier.fromNamespaceAndPath` / `Level.registryAccess()` 与 1.21.11 一致，源码相对 1.21.11 分支零改动。
+
+### 12.5 JEI 26.x 三线按钮 API 预检（2026-12-19）
 
 下载 `jei-26.1.2-common-api:29.54.0.123`、`jei-26.2-common-api:30.48.0.244`、`jei-26.3-common-api:31.25.0.136`（blamejared maven），javap 核验 `IAdvancedRegistration#addRecipeButtonFactory`、`IRecipeButtonControllerFactory#createButtonController(IRecipeLayoutDrawable<T>)`、`IRecipeSlotView#getTagKey()/getItemStacks()/getDisplayedItemStack()`、`IButtonState#setIcon()/setActive()`、`IJeiUserInput#isSimulate()`——签名与 1.20.1 一致，`ROADMAP.md` 附录 A 的推断升级为实证。

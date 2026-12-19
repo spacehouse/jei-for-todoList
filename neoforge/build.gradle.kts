@@ -2,8 +2,8 @@ import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.plugins.JavaPluginExtension
 
 plugins {
-    // architectury-loom：版本统一在 settings.gradle.kts 按 loom_version 注入
-    id("dev.architectury.loom")
+    // architectury-loom（no-remap 变体）：MC 26.1+ 去混淆，无 mappings / intermediary / refmap 链路
+    id("dev.architectury.loom-no-remap")
 }
 
 val archives_name: String by project
@@ -15,17 +15,10 @@ base {
     archivesName.set("$archives_name-neoforge-$minecraft_version")
 }
 
-loom {
-    mixin {
-        // mixin 在加载器模块内编译；NeoForge 运行时使用 official(mojmap) 命名空间，与编译命名空间一致
-        useLegacyMixinAp = true
-        defaultRefmapName.set("jei_todolist.refmap.json")
-    }
-}
+// MC 26.1+ 去混淆：mixin 直接使用官方名，不启用 legacy mixin AP、不生成 refmap
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft_version")
-    mappings(loom.officialMojangMappings())
     // NeoForge 平台由 neoForge 配置触发；不同 loom 版本的 type-safe accessor 生成方式不一致，
     // 按主模组做法做一层配置名兜底
     val neoForgeConfig = configurations.findByName("neoForge")
@@ -33,21 +26,22 @@ dependencies {
         ?: configurations.maybeCreate("forge")
     add(neoForgeConfig.name, "net.neoforged:neoforge:$neoforge_version")
 
-    implementation(project(":common", configuration = "namedElements"))
-
-    compileOnly("net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7")
-    annotationProcessor("net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7")
+    implementation(project(":common"))
 }
 
 tasks.processResources {
     inputs.property("version", project.version)
+    inputs.property("neoforge_loader_range", providers.gradleProperty("neoforge_loader_range").get())
+    inputs.property("minecraft_version_range", providers.gradleProperty("minecraft_version_range").get())
+    inputs.property("jei_dependency", providers.gradleProperty("jei_dependency").get())
     filesMatching("META-INF/neoforge.mods.toml") {
-        expand(mapOf("version" to project.version))
+        expand(mapOf(
+            "version" to project.version,
+            "neoforge_loader_range" to providers.gradleProperty("neoforge_loader_range").get(),
+            "minecraft_version_range" to providers.gradleProperty("minecraft_version_range").get(),
+            "jei_dependency" to providers.gradleProperty("jei_dependency").get()
+        ))
     }
-}
-
-tasks.named("build") {
-    dependsOn("remapJar")
 }
 
 val commonMainOutput = commonProject.extensions

@@ -15,10 +15,10 @@
     "jei_mod_plugin": ["com.todolist.jei.JeiTodoListPlugin"]
   },
   "depends": {
-    "fabricloader": ">=0.16.14",
-    "minecraft": "1.21.11",
-    "java": ">=21",
-    "jei": ">=27.3.0"
+    "fabricloader": "${fabric_loader_dependency}",
+    "minecraft": "${fabric_minecraft_dependency}",
+    "java": ">=25",
+    "jei": "${jei_dependency}"
   },
   "suggests": {
     "todolist": ">=1.4.3"

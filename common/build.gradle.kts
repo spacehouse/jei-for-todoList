@@ -4,13 +4,16 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.the
 
 plugins {
-    // architectury-loom：版本统一在 settings.gradle.kts 按 loom_version 注入
-    id("dev.architectury.loom")
+    // architectury-loom（no-remap 变体）：版本统一在 settings.gradle.kts 按 loom_version 注入。
+    // MC 26.1+ 已去混淆，游戏直接以官方名加载，无 mappings / intermediary / refmap 链路
+    id("dev.architectury.loom-no-remap")
 }
 
 val archives_name: String by project
 val minecraft_version: String by project
 val jei_version: String by project
+// JEI 构件名随线而非档（26.1.x 三档共用 jei-26.1.2-*）；单档分支不设 jei_mc 时回退 minecraft_version
+val jei_mc: String = (project.findProperty("jei_mc") as String?) ?: minecraft_version
 
 base {
     archivesName.set("$archives_name-common")
@@ -38,10 +41,9 @@ fun resolveMainModApiJar(): File? {
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft_version")
-    mappings(loom.officialMojangMappings())
 
-    // JEI：编译期只依赖公开 API（loom 负责 intermediary → named 重映射）
-    modCompileOnly("mezz.jei:jei-$minecraft_version-common-api:$jei_version")
+    // JEI：编译期只依赖公开 API（26.x 去混淆，JEI 产物即官方名，无需重映射）
+    compileOnly("mezz.jei:jei-$jei_mc-common-api:$jei_version")
 
     // 主模组公共 API（导入网络包客户端入口）；运行期可选
     val mainModApiJar = resolveMainModApiJar()

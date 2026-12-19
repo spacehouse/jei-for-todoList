@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.todolist.jei.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "client": [
     "MouseHandlerMixin",
     "KeyboardHandlerMixin"

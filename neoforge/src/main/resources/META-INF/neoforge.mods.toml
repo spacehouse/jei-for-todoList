@@ -16,21 +16,21 @@ config = "jei_todolist.mixins.json"
 [[dependencies.jei_todolist]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.11,)"
+versionRange = "${neoforge_loader_range}"
 ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.jei_todolist]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.11]"
+versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.jei_todolist]]
 modId = "jei"
 type = "optional"
-versionRange = "[27.3.0,)"
+versionRange = "${jei_dependency}"
 ordering = "NONE"
 side = "CLIENT"
 
