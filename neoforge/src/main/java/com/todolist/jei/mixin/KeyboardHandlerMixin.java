@@ -15,9 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 上下方向键 / 数字键被事件桥消费（数量调整），取消原版分发（不触发 JEI 界面按键行为）；
  * 非悬停期一律放行，不影响正常游戏按键。</p>
  *
- * <p>1.21.9+ 键盘入口改签名为 {@code keyPress(long, int action, KeyEvent)}：
- * {@link KeyEvent} record 携带 key / scancode / modifiers，动作（按下 / 释放 / 重复）
- * 仍以第二参 int 传入（GLFW 回调 (window, key, scancode, action, mods) 拆分而来）。</p>
+ * <p>1.21.9+ 键盘入口改签名为 {@code keyPress(long, int action, KeyEvent)}；
+ * 26.3 的 SDL 输入世代里该入口改为 public 且 KeyEvent 为 (input, keycode, modifiers) 记录，
+ * 事件桥取 {@code shortcutKey()}（与 KeyMapping / InputConstants 同域的键码）+ 第二参动作。</p>
  */
 @Mixin(KeyboardHandler.class)
 public class KeyboardHandlerMixin {
@@ -28,7 +28,7 @@ public class KeyboardHandlerMixin {
      */
     @Inject(method = "keyPress(JILnet/minecraft/client/input/KeyEvent;)V", at = @At("HEAD"), cancellable = true)
     private void jeiTodolist$keyPress(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (ScreenScrollWatcher.tryConsumeKey(event.key(), action)) {
+        if (ScreenScrollWatcher.tryConsumeKey(event.shortcutKey(), action)) {
             ci.cancel();
         }
     }

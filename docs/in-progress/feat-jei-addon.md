@@ -237,7 +237,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 | `1.21.9-1.21.11` | 仅 1.21.11 | Fabric + NeoForge | 27.55.0.122 | 21 | 9.5.0 / 1.17.491 | 2026-12-19 全绿（自测 7/7 + Fabric / NeoForge build PASS） |
 | `26.1.x` | 26.1 / 26.1.1 / 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.5.0 / 1.17.491 | 2026-12-19 全绿，三档 |
 | `26.2` | 26.2 | Fabric + NeoForge | 30.48.0.244 | 25 | 9.5.0 / 1.17.491 | 2026-12-19 全绿 |
-| `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.5.0 / 1.17.491 | 待开始 |
+| `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.5.0 / 1.17.491 | 2026-12-19 全绿 |
 
 - `1.20.x`（MC 1.20.2–1.20.6）与 `1.21.x`（MC 1.21.2–1.21.10）不做：JEI 停更无按钮 API。主模组 `26.x` 分支暂为 `1.21.9-1.21.11` 无差异镜像，待独立成线再评估。
 - `1.21.9-1.21.11` 分支内 JEI 仅覆盖 1.21.11（1.21.9 / 1.21.10 冻结），附属在该分支只支持 1.21.11，metadata pin 精确到 1.21.11。
@@ -271,6 +271,8 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - **三档矩阵驱动**：`gradle/version-matrix.properties`（键 `<档>.<属性名>`，值与主模组 26.1.x 分支同源）+ `build-local-26x.bat <档> <任务>`（Java 25 固定 JAVA_HOME；findstr 键匹配必须带尾随 `=`，否则 `minecraft_version` 会被 `minecraft_version_range` 前缀串扰；-P 参数整引号转发防止依赖范围里的 `<` `>` 被 cmd 当重定向）。
 - **元数据占位符**：`fabric.mod.json`（fabricloader / minecraft / jei）与 `neoforge.mods.toml`（neoforge / minecraft / jei versionRange）改 `${...}` 占位符，由 processResources 按档展开（`fabric_minecraft_dependency` / `minecraft_version_range` / `neoforge_loader_range` / `jei_dependency`）。
 - **26.2 Toast 再改名**：`SystemToast.multiline(Minecraft, …)` 移除，`add` / `addOrUpdate` 直接收 `ToastManager`；manager 取自 `Minecraft.gui`（public 字段）的 `toastManager()` 访问器——`getToastManager()`（1.21.9~26.1）与 `getToasts()`（≤1.21.1）在 26.2 均不存在。
+- **26.3 SDL 输入世代（GLFW 从 MC 移除）**：`org.lwjgl.glfw` 包不存在——`ScreenScrollWatcher` 的键码 / 动作常量全部改 `com.mojang.blaze3d.platform.InputConstants`（SDL 扫描码域：`PRESS=1/RELEASE=0/REPEAT=-1`、`KEY_UP=82`；数字键非 ASCII 顺序 `KEY_1=30…KEY_9=38、KEY_0=39`，逐键判等）；mixin 取 `KeyEvent.shortcutKey()`（vanilla 自身与 KeyMapping 比较所用的访问器，无独立小键盘常量）；`keyPress` / `onScroll` 在 26.3 变 public，HEAD 注入不受影响。原版键盘入口与滚轮入口在 SDL 世代仍保留（javap 实证）。
+- **26.3 组件补丁 API**：`DataComponentPatch.entrySet()` 移除，改 `split()` → `added`（DataComponentMap，只含有值变更）/ `removed`（Set）；逐项 `TypedDataComponent.encodeValue(ops)` 编码 SNBT（免泛型转换）。
 - **26.x API 实证**（未混淆 merged jar javap）：`keyPress(long,int,KeyEvent)` / `onScroll(JDD)V` / `getToastManager()` / `getComponentsPatch()` / `Identifier.fromNamespaceAndPath` / `Level.registryAccess()` 与 1.21.11 一致，源码相对 1.21.11 分支零改动。
 
 ### 12.5 JEI 26.x 三线按钮 API 预检（2026-12-19）

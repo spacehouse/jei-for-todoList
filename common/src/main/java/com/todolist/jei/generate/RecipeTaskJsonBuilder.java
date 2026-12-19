@@ -6,8 +6,9 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
@@ -144,9 +145,10 @@ public final class RecipeTaskJsonBuilder {
     }
 
     /**
-     * 提取展示物品的组件变体串（1.21+ 数据组件语义）。
+     * 提取展示物品的组件变体串（26.x 数据组件语义）。
      *
-     * <p>取物品栈相对默认组件的补丁（{@link ItemStack#getComponentsPatch()}），逐个组件经注册表
+     * <p>取物品栈相对默认组件的补丁（{@link ItemStack#getComponentsPatch()}），经 {@code split()}
+     * 拆出有值变更（added；removed 为移除类补丁，不构成可收集变体），逐个组件经注册表
      * 编解码上下文编码为 SNBT，拼出与主模组 {@code TriggerTarget} 变体语法一致的
      * {@code [组件ID=SNBT,...]}（组件按资源 ID 字典序排列，与主模组规范化一致）；
      * 没有有效组件补丁时返回 null（裸 ID 目标）。任一组件取不到注册表键或编码失败时
@@ -161,21 +163,20 @@ public final class RecipeTaskJsonBuilder {
         if (minecraft == null || minecraft.level == null) {
             return null;
         }
+        DataComponentMap added = patch.split().added();
+        if (added.isEmpty()) {
+            return null;
+        }
         Map<String, Tag> encoded = new TreeMap<>();
         RegistryOps<Tag> ops = minecraft.level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-        for (Map.Entry<DataComponentType<?>, Optional<?>> entry : patch.entrySet()) {
-            if (entry.getValue().isEmpty()) {
-                // 移除类补丁（组件被置空）不构成可收集变体
-                continue;
-            }
-            Identifier typeId = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(entry.getKey());
+        for (TypedDataComponent<?> component : added) {
+            Identifier typeId = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(component.type());
             if (typeId == null) {
-                LOGGER.warn("[jei_todolist] 组件类型不在注册表中，放弃变体快照: {}", entry.getKey());
+                LOGGER.warn("[jei_todolist] 组件类型不在注册表中，放弃变体快照: {}", component.type());
                 return null;
             }
             try {
-                DataComponentType<Object> type = castComponentType(entry.getKey());
-                Tag value = type.codecOrThrow().encodeStart(ops, entry.getValue().get()).getOrThrow();
+                Tag value = component.encodeValue(ops).getOrThrow();
                 encoded.put(typeId.toString(), value);
             } catch (Exception e) {
                 LOGGER.warn("[jei_todolist] 组件编码失败，放弃变体快照: {}", typeId, e);
@@ -197,11 +198,4 @@ public final class RecipeTaskJsonBuilder {
         return builder.append(']').toString();
     }
 
-    /**
-     * 组件类型泛型转换：编码时把 {@code DataComponentType<?>} 统一按 Object 值处理。
-     */
-    @SuppressWarnings("unchecked")
-    private static DataComponentType<Object> castComponentType(DataComponentType<?> type) {
-        return (DataComponentType<Object>) type;
-    }
 }
