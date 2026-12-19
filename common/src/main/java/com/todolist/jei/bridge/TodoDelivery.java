@@ -40,7 +40,7 @@ public final class TodoDelivery {
     private static final int MAX_COMMAND_LENGTH = 256;
 
     /** 系统 Toast 的 token：借用 PERIODIC_NOTIFICATION 这一中性 id，避免与原版各专用提示互踩。 */
-    private static final SystemToast.SystemToastIds TOAST_TOKEN = SystemToast.SystemToastIds.PERIODIC_NOTIFICATION;
+    private static final SystemToast.SystemToastId TOAST_TOKEN = SystemToast.SystemToastId.PERIODIC_NOTIFICATION;
 
     /** 导入结果码 → 失败原因文案键；未命中时直接展示结果码。 */
     private static final Map<String, String> RECEIPT_REASON_KEYS = Map.of(

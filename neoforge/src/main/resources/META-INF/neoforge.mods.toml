@@ -1,0 +1,43 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "jei_todolist"
+version = "${version}"
+displayName = "JEI for todoList"
+authors = "xiaoyu"
+description = "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。"
+
+# NeoForge 经 mods.toml 的 [[mixins]] 声明加载 mixin 配置（NeoForge 自身 jar 即此做法）
+[[mixins]]
+config = "jei_todolist.mixins.json"
+
+[[dependencies.jei_todolist]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.jei_todolist]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.jei_todolist]]
+modId = "jei"
+type = "optional"
+versionRange = "[19.27.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.jei_todolist]]
+modId = "todolist"
+type = "optional"
+# 支持范围为 1.4.4+（文档声明）；元数据不硬锁版本，1.4.3 仍可加载并走命令兜底通道
+versionRange = "[1.4.3,)"
+ordering = "NONE"
+side = "CLIENT"

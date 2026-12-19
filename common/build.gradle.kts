@@ -4,9 +4,8 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.the
 
 plugins {
-    // architectury-loom：与 fabric-loom 1.17 同代，额外支持 Forge 模块；
-    // 同时可消费 JEI 15.75.x 的新版 loom 模块元数据
-    id("dev.architectury.loom") version "1.17.491"
+    // architectury-loom：版本统一在 settings.gradle.kts 按 loom_version 注入
+    id("dev.architectury.loom")
 }
 
 val archives_name: String by project
@@ -42,7 +41,7 @@ dependencies {
     mappings(loom.officialMojangMappings())
 
     // JEI：编译期只依赖公开 API（loom 负责 intermediary → named 重映射）
-    modCompileOnly("mezz.jei:jei-1.20.1-common-api:$jei_version")
+    modCompileOnly("mezz.jei:jei-$minecraft_version-common-api:$jei_version")
 
     // 主模组公共 API（导入网络包客户端入口）；运行期可选
     val mainModApiJar = resolveMainModApiJar()

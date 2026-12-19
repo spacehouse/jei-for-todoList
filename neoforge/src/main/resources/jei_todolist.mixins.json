@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.todolist.jei.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "MouseHandlerMixin",
+    "KeyboardHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

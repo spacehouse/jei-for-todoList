@@ -2,7 +2,8 @@ import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.plugins.JavaPluginExtension
 
 plugins {
-    id("dev.architectury.loom") version "1.17.491"
+    // architectury-loom：版本统一在 settings.gradle.kts 按 loom_version 注入
+    id("dev.architectury.loom")
 }
 
 val archives_name: String by project
@@ -34,8 +35,8 @@ dependencies {
 
     implementation(project(":common", configuration = "namedElements"))
 
-    compileOnly("net.fabricmc:sponge-mixin:0.12.5+mixin.0.8.5")
-    annotationProcessor("net.fabricmc:sponge-mixin:0.12.5+mixin.0.8.5")
+    compileOnly("net.fabricmc:sponge-mixin:0.13.3+mixin.0.8.5")
+    annotationProcessor("net.fabricmc:sponge-mixin:0.13.3+mixin.0.8.5")
 
     // Forge 的 FML 类在 userdev 依赖里不总是可见，按主模组做法显式补编译期依赖
     compileOnly("net.minecraftforge:fmlloader:$minecraft_version-$forge_version")

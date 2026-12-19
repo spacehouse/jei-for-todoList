@@ -187,7 +187,9 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 | 三键 / 两键档位方案（×1 / ×10 / ×64） | 改为单按钮 + 悬停调整 | §10 → §11 |
 | 命令直发 `/todo import` 作为主投递通道 | 已降级为兜底（2026-11-29 实现）：主通道改走导入网络包，命令通道保留给旧版主模组与大清单 | `ROADMAP.md` §0、§1 |
 
-## 10. 构建与工具链
+## 10. 构建与工具链（1.20.1 分支）
+
+> 本节描述 `1.20.1` 分支的工具链；其他版本分支按 §12 的矩阵换线。
 
 - 结构：`settings.gradle.kts` 引入 `common` / `fabric` / `forge` 三个子项目。`common` 用 architectury-loom 编译核心代码并生成 mixin refmap 所需的注解处理；`fabric` / `forge` 各自应用 architectury-loom、打包 `common` 输出并生成自己命名空间的 refmap。
 - 工具链：**architectury-loom 1.17.491 + Gradle 9.8.0**（architectury-loom 与 fabric-loom 1.17 同代，额外支持 Forge，并能消费 JEI 15.75.x 的新版 loom 模块元数据）。`forge` 子项目用 `forge/gradle.properties` 的 `loom.platform=forge` 声明平台（loom 1.17 起旧属性 `loom.forge` 废弃）。
@@ -222,3 +224,43 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 | §9 | 第四轮：触发时机修正 + 去重提示（2026-11-28） |
 | §10 | 第五轮：数量档位按钮组（2026-11-28，中间态） |
 | §11 | 数量调整交互最终形态（2026-11-29） |
+
+## 12. 多版本分支移植（2026-12-19 起）
+
+> 背景：主模组导入网络包 / 团队导入 v2 / tag+NBT 触发器 2026-12-14 完成其余八分支同步、2026-12-15 全量在线构建补验 PASS，附属按 `ROADMAP.md` §3.2 矩阵跟进。本轮口径＝构建验证（`:common:check` + 各加载器 `build`），实机按线另行排期。
+
+### 12.1 分支矩阵与构建参数
+
+| 分支 | MC | 加载器 | JEI | Java | Gradle / architectury-loom | 验证结论 |
+|---|---|---|---|---|---|---|
+| `1.21.1` | 1.21.1 | Fabric + Forge + NeoForge | 19.76.1.484 | 21 | 8.11.1 / 1.13.467 | 2026-12-19 全绿（`:common:check` 7/7 + 三加载器 build PASS） |
+| `1.21.9-1.21.11` | 仅 1.21.11 | Fabric + NeoForge | 27.55.0.122 | 21 | 9.5.0 / 1.17.491 | 进行中 |
+| `26.1.x` | 26.1 / 26.1.1 / 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.8.x / 1.17.491 | 待开始 |
+| `26.2` | 26.2 | Fabric + NeoForge | 30.48.0.244 | 25 | 9.8.x / 1.17.491 | 待开始 |
+| `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.8.x / 1.17.491 | 待开始 |
+
+- `1.20.x`（MC 1.20.2–1.20.6）与 `1.21.x`（MC 1.21.2–1.21.10）不做：JEI 停更无按钮 API。主模组 `26.x` 分支暂为 `1.21.9-1.21.11` 无差异镜像，待独立成线再评估。
+- `1.21.9-1.21.11` 分支内 JEI 仅覆盖 1.21.11（1.21.9 / 1.21.10 冻结），附属在该分支只支持 1.21.11，metadata pin 精确到 1.21.11。
+
+### 12.2 每线适配点（as-built）
+
+- **变体语法（唯一实质移植点）**：主模组 `TriggerTarget` 自 1.21.1 起拒绝 `id{nbt}`，变体目标改为 `id[组件ID=SNBT,...]`（组件键完整资源 ID、按字典序、空 `[]` 退化裸 ID）。附属 `RecipeTaskJsonBuilder.variantSnapshot` 取 `ItemStack.getComponentsPatch()`，经 `registryAccess().createSerializationContext(NbtOps.INSTANCE)` + `DataComponentType.codecOrThrow()` 逐组件编码 SNBT（任一组件失败整体回退裸 ID）；`RecipeImportDocumentBuilder.formatItemTarget` 增加空包裹 `[]` 归一化，`SlotSnapshot.displayedNbt` 更名 `displayedVariant`；离线自测用例同步改写（`minecraft:potion[minecraft:potion_contents={potion:"minecraft:healing"}]`）。
+- **资源 ID 类**：1.21.1 用 `ResourceLocation.fromNamespaceAndPath`；1.21.11 起改名 `net.minecraft.resources.Identifier`（1.21.9 / 1.21.10 仍为 ResourceLocation，附属在该分支只做 1.21.11）。
+- **键盘 mixin**：1.21.1 仍为 `keyPress(JIIII)V`，mixin 不变；1.21.11 起为 `keyPress(long,int,KeyEvent)`，各加载器模块副本都要改。滚轮 `onScroll(JDD)V` 各线一致（1.21.1 上已 javap 复核）。
+- **Toast**：`SystemToastIds` → 内嵌 `SystemToast.SystemToastId`（`PERIODIC_NOTIFICATION` 常量同名保留）；成功路径静默的交互决策不变。
+- **neoforge 模块**（1.21.1 起新增，后续分支复用）：`neoforge/gradle.properties` 声明 `loom.platform=neoforge`；依赖加到 `neoForge` 配置（含 forge 配置名兜底，主模组同款）；`META-INF/neoforge.mods.toml` 用 `[[mixins]]` 声明 mixin 配置——NeoForge 自身 jar 即此做法（其 FML loader 4.0.42 不读 MANIFEST `MixinConfigs`，与 Forge 1.20.1 相反，见 §10）；依赖写法用 NeoForge 21 线的 `type = "required"/"optional"`。
+- **元数据**：`fabric.mod.json` / `mods.toml` 的 minecraft 与 JEI 下限按线更新（JEI 下限 = 各线按钮 API 起点：1.21.1→19.27.0，1.21.11→27.3.0）；`pack.mcmeta` 按主模组同分支取值（1.21.1 → 34）。
+- **mixin compatibilityLevel**：跟随主模组同分支取值（1.21.1 仍为 JAVA_17）。
+- **sponge-mixin**：按线对齐 fabric-loader 内置版本（1.21.1 → `0.13.3+mixin.0.8.5`，Gradle 缓存可命中）。
+
+### 12.3 构建体系移植注意（loom 1.13.467 实测）
+
+- loom 版本统一由根 `gradle.properties` 的 `loom_version` 经 `settings.gradle.kts` 注入（主模组 1.21.1 同款），模块内插件声明不带版本号。
+- **`loom.ignoreDependencyLoomVersionValidation = true` 必须保留**：fabric-api 0.116.9+1.21.1 的 MANIFEST 带 `Fabric-Loom-Version=1.17.20`，loom 1.13 在缓存未命中时重映射该依赖会直接抛「Mod was built with a newer version of Loom」；该开关把校验降级为警告（loom 1.13 `ArtifactMetadata.validateLoomVersion`，warnOnly 分支走 stderr）。主模组同组合能过是因为命中了已重映射缓存，不能依赖。
+- Forge 模块的 `loom { forge { mixinConfig(...) } }` 在 loom 1.13 下同样生效（产物 MANIFEST 已含 `MixinConfigs`，复验过）。
+- 构建入口：`.\build-local-21.bat <tasks>`（Java 21 固定 JAVA_HOME）；`1.20.1` 分支的 `build-local-17.bat` 保留在本分支未删除（含 Java 17 toolchain 逻辑，对本分支无用）。
+- 首跑需在线拉 JEI 新线构件（blamejared maven）；FAPI / loader / NeoForge / Forge 与 loom 映射缓存本机均有。
+
+### 12.4 JEI 26.x 三线按钮 API 预检（2026-12-19）
+
+下载 `jei-26.1.2-common-api:29.54.0.123`、`jei-26.2-common-api:30.48.0.244`、`jei-26.3-common-api:31.25.0.136`（blamejared maven），javap 核验 `IAdvancedRegistration#addRecipeButtonFactory`、`IRecipeButtonControllerFactory#createButtonController(IRecipeLayoutDrawable<T>)`、`IRecipeSlotView#getTagKey()/getItemStacks()/getDisplayedItemStack()`、`IButtonState#setIcon()/setActive()`、`IJeiUserInput#isSimulate()`——签名与 1.20.1 一致，`ROADMAP.md` 附录 A 的推断升级为实证。

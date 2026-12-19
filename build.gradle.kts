@@ -27,6 +27,9 @@ subprojects {
         maven("https://maven.minecraftforge.net/") {
             name = "MinecraftForge"
         }
+        maven("https://maven.neoforged.net/releases/") {
+            name = "NeoForged"
+        }
         maven("https://maven.blamejared.com/") {
             name = "BlameJared"
         }
@@ -34,12 +37,12 @@ subprojects {
 
     tasks.withType<JavaCompile>().configureEach {
         options.encoding = "UTF-8"
-        options.release.set(17)
+        options.release.set(21)
     }
 
     configure<JavaPluginExtension> {
         toolchain {
-            languageVersion.set(JavaLanguageVersion.of(17))
+            languageVersion.set(JavaLanguageVersion.of(21))
         }
         withSourcesJar()
     }

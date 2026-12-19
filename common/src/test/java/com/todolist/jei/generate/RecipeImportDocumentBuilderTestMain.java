@@ -15,7 +15,7 @@ import java.util.Optional;
 /**
  * {@link RecipeImportDocumentBuilder} 的离线自测入口（无外部测试框架与 MC 运行时依赖）。
  *
- * <p>覆盖：空产出、同物品合并、饱和加法与饱和乘法、tag 与 NBT 变体目标判定、
+ * <p>覆盖：空产出、同物品合并、饱和加法与饱和乘法、tag 与组件变体目标判定、
  * 非标签多候选说明与 500 条单批上限。</p>
  */
 public final class RecipeImportDocumentBuilderTestMain {
@@ -52,7 +52,7 @@ public final class RecipeImportDocumentBuilderTestMain {
         testEmptyOutputReturnsEmpty();
         testMergeSameItemAndMultiplier();
         testTagInputAndOutputIgnoresTag();
-        testNbtVariantsAndEmptyNbtNormalization();
+        testVariantTargetsAndEmptyVariantNormalization();
         testMultiCandidateDescriptionRules();
         testSaturatedArithmeticAndMultiplierFloor();
         testMaxTasksLimit500();
@@ -152,37 +152,39 @@ public final class RecipeImportDocumentBuilderTestMain {
     }
 
     /**
-     * 校验 NBT 变体保留 id{nbt}、不同变体独立成键，以及空 NBT 归约为裸 ID。
+     * 校验组件变体保留 {@code id[组件=SNBT]}、不同变体独立成键，以及空变体归约为裸 ID。
      */
-    private static void testNbtVariantsAndEmptyNbtNormalization() {
+    private static void testVariantTargetsAndEmptyVariantNormalization() {
         assertEquals("minecraft:iron_ingot",
-            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", null), "null NBT 应保持裸 ID");
+            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", null), "null 变体应保持裸 ID");
         assertEquals("minecraft:iron_ingot",
-            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", ""), "空串 NBT 应保持裸 ID");
+            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", ""), "空串变体应保持裸 ID");
         assertEquals("minecraft:iron_ingot",
-            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", "{}"), "空复合 NBT 应保持裸 ID");
+            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", "{}"), "空复合包裹应保持裸 ID");
+        assertEquals("minecraft:iron_ingot",
+            RecipeImportDocumentBuilder.formatItemTarget("minecraft:iron_ingot", "[]"), "空组件包裹应保持裸 ID");
 
-        String healingNbt = "{Potion:\"minecraft:healing\"}";
-        String awkwardNbt = "{Potion:\"minecraft:awkward\"}";
+        String healingVariant = "[minecraft:potion_contents={potion:\"minecraft:healing\"}]";
+        String awkwardVariant = "[minecraft:potion_contents={potion:\"minecraft:awkward\"}]";
         List<SlotSnapshot> outputs = List.of(
-            new SlotSnapshot(null, "minecraft:potion", healingNbt, 1, 1)
+            new SlotSnapshot(null, "minecraft:potion", healingVariant, 1, 1)
         );
         List<SlotSnapshot> inputs = List.of(
-            new SlotSnapshot(null, "minecraft:potion", awkwardNbt, 1, 1),
-            new SlotSnapshot(null, "minecraft:potion", awkwardNbt, 2, 1),
-            new SlotSnapshot(null, "minecraft:potion", "{}", 1, 1),
+            new SlotSnapshot(null, "minecraft:potion", awkwardVariant, 1, 1),
+            new SlotSnapshot(null, "minecraft:potion", awkwardVariant, 2, 1),
+            new SlotSnapshot(null, "minecraft:potion", "[]", 1, 1),
             itemSlot("minecraft:glistering_melon_slice", 1)
         );
 
         BuiltDocument doc = RecipeImportDocumentBuilder.build(outputs, inputs, 1, TEST_TEXTS)
             .orElseThrow(() -> new AssertionError("应生成有效导入文档"));
-        assertEquals(4, doc.taskCount(), "不同 NBT 变体与裸物品应分别成键");
+        assertEquals(4, doc.taskCount(), "不同组件变体与裸物品应分别成键");
 
         JsonArray tasks = JsonParser.parseString(doc.json()).getAsJsonObject().getAsJsonArray("tasks");
-        assertTrigger(tasks.get(0).getAsJsonObject(), "minecraft:potion" + healingNbt, 1);
-        assertEquals("Collect [item:minecraft:potion" + healingNbt + "] x1",
-            tasks.get(0).getAsJsonObject().get("title").getAsString(), "目标标题应完整保留 NBT 且不 HTML 转义");
-        assertTrigger(tasks.get(1).getAsJsonObject(), "minecraft:potion" + awkwardNbt, 3);
+        assertTrigger(tasks.get(0).getAsJsonObject(), "minecraft:potion" + healingVariant, 1);
+        assertEquals("Collect [item:minecraft:potion" + healingVariant + "] x1",
+            tasks.get(0).getAsJsonObject().get("title").getAsString(), "目标标题应完整保留变体且不 HTML 转义");
+        assertTrigger(tasks.get(1).getAsJsonObject(), "minecraft:potion" + awkwardVariant, 3);
         assertTrigger(tasks.get(2).getAsJsonObject(), "minecraft:potion", 1);
         assertTrigger(tasks.get(3).getAsJsonObject(), "minecraft:glistering_melon_slice", 1);
     }

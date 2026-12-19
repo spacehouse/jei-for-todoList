@@ -15,7 +15,7 @@ import java.util.Optional;
  *
  * <p>负责将配方槽位快照（产出槽与输入槽）按既有规则聚合为 todoList 导入文档：
  * <ul>
- * <li>目标写法：允许标签时优先 {@code #namespace:path}，带 NBT 时为 {@code id{nbt}}，其余裸 ID；</li>
+ * <li>目标写法：允许标签时优先 {@code #namespace:path}，带变体时为 {@code id[变体]}（1.21 线组件语法），其余裸 ID；</li>
  * <li>材料合并：按目标串跨槽位保序合并求和（E11 语义），全部生成 {@code ITEM_COLLECT}（E12 语义）；</li>
  * <li>多候选提示：仅对非标签且多候选的输入槽附加说明文案；</li>
  * <li>安全边界：数量加法与倍率乘法均为饱和运算（钳制至 {@code Integer.MAX_VALUE}），单批上限 500 条。</li>
@@ -37,13 +37,13 @@ public final class RecipeImportDocumentBuilder {
      *
      * @param itemTagId              物品标签 ID（不带前导 #），非物品标签槽位时为 null
      * @param displayedItemId        展示物品资源 ID（如 {@code minecraft:chest}），空槽位为 null 或空串
-     * @param displayedNbt           展示物品的 SNBT（如 {@code {Potion:"minecraft:healing"}}），无 NBT 为 null 或空串
+     * @param displayedVariant       展示物品变体串（含包裹括号，如 {@code [minecraft:potion_contents={potion:"minecraft:healing"}]}），无变体为 null 或空串
      * @param displayedCount         展示物品单次数量，空槽位为 0
      * @param distinctCandidateCount 该槽位内去重后的候选物品种类数
      */
     public record SlotSnapshot(String itemTagId,
                                String displayedItemId,
-                               String displayedNbt,
+                               String displayedVariant,
                                int displayedCount,
                                int distinctCandidateCount) {
     }
@@ -169,7 +169,7 @@ public final class RecipeImportDocumentBuilder {
                 return new SlotTarget("#" + slot.itemTagId(), count, slot.distinctCandidateCount(), true);
             }
             if (slot.displayedItemId() != null && !slot.displayedItemId().isEmpty() && slot.displayedCount() > 0) {
-                String target = formatItemTarget(slot.displayedItemId(), slot.displayedNbt());
+                String target = formatItemTarget(slot.displayedItemId(), slot.displayedVariant());
                 return new SlotTarget(target, slot.displayedCount(), slot.distinctCandidateCount(), false);
             }
         }
@@ -177,17 +177,20 @@ public final class RecipeImportDocumentBuilder {
     }
 
     /**
-     * 拼装物品触发目标串：无有效 NBT 时返回裸 ID，带非空 NBT 时返回 {@code id{nbt}}。
+     * 拼装物品触发目标串：无有效变体时返回裸 ID，带非空变体串时返回 {@code id[变体]}。
+     *
+     * <p>变体串由上层按目标 MC 线的语法整段提供（含包裹括号）；空包裹（{@code "{}"}/{@code "[]"}）
+     * 一律归约为裸 ID。</p>
      *
      * @param itemId 物品资源 ID
-     * @param snbt   物品 SNBT 文本，可为 null / 空串 / {@code "{}"}
+     * @param variant 变体串（含包裹括号），可为 null / 空串 / {@code "{}"} / {@code "[]"}
      * @return 触发目标串
      */
-    public static String formatItemTarget(String itemId, String snbt) {
-        if (snbt == null || snbt.isEmpty() || "{}".equals(snbt)) {
+    public static String formatItemTarget(String itemId, String variant) {
+        if (variant == null || variant.isEmpty() || "{}".equals(variant) || "[]".equals(variant)) {
             return itemId;
         }
-        return itemId + snbt;
+        return itemId + variant;
     }
 
     /**

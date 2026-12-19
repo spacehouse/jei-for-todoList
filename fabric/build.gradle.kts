@@ -2,7 +2,8 @@ import org.gradle.api.file.DuplicatesStrategy
 import org.gradle.api.plugins.JavaPluginExtension
 
 plugins {
-    id("dev.architectury.loom") version "1.17.491"
+    // architectury-loom：版本统一在 settings.gradle.kts 按 loom_version 注入
+    id("dev.architectury.loom")
 }
 
 val archives_name: String by project
@@ -29,13 +30,13 @@ dependencies {
     mappings(loom.officialMojangMappings())
     modImplementation("net.fabricmc:fabric-loader:$loader_version")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabric_api_version")
-    compileOnly("net.fabricmc:sponge-mixin:0.12.5+mixin.0.8.5")
-    annotationProcessor("net.fabricmc:sponge-mixin:0.12.5+mixin.0.8.5")
+    compileOnly("net.fabricmc:sponge-mixin:0.13.3+mixin.0.8.5")
+    annotationProcessor("net.fabricmc:sponge-mixin:0.13.3+mixin.0.8.5")
 
     implementation(project(":common", configuration = "namedElements"))
 
     // dev 运行期引入完整 JEI，便于 runClient 调试；发布 jar 不打包
-    modRuntimeOnly("mezz.jei:jei-1.20.1-fabric:$jei_version")
+    modRuntimeOnly("mezz.jei:jei-$minecraft_version-fabric:$jei_version")
 }
 
 tasks.processResources {

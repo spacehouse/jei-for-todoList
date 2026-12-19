@@ -1,8 +1,8 @@
 # 路线与版本矩阵
 
-> 本轮只做 Stable 1.20.1，Fabric 与 Forge 在同一分支实现，两者都是发布条件。其他 MC 版本与 NeoForge 暂不排期，等主模组把新能力同步到对应版本后再评估。
+> 1.20.1 主线已收尾（见 §3 / §5）；2026-12-19 起按 §3 多分支矩阵推进其他版本同步（前置条件：主模组 2026-12-14 完成导入类能力八分支同步、2026-12-15 全量在线构建补验 PASS）。
 > 条目状态以 `TODO.md` 为准；分层口径与主仓库 `todoList/ROADMAP.md` 的 Stable / Progressive / Deferred 一致。
-> 数据核对时点：2026-11-29。
+> 数据核对时点：2026-11-29（初版）；2026-12-19（多分支矩阵实证更新）。
 
 ## 0. 决策记录
 
@@ -19,6 +19,7 @@
 | 9 | 主模组依赖 | 直接用本地已编译 jar 做编译与实机测试，不做版本号门控，改能力探测 |
 | 10 | 版本与支持范围 | 附属首个发布版本 1.0.0；主模组最低支持版本 1.4.4；暂不随主模组同批上架 |
 | 11 | 发布时机 | 2026-12-05 决定暂不发布；发布准备保持未启动，方案见 §5 P2 |
+| 12 | 多分支同步（2026-12-19） | 主模组导入类能力八分支同步完成后，按 JEI 按钮 API 覆盖面同步五条同名分支（`1.21.1`、`1.21.9-1.21.11` 仅 1.21.11、`26.1.x`、`26.2`、`26.3`），均自 `1.20.1` 切出；`1.20.x`、`1.21.x` 因 JEI 停更无按钮 API 不做，主模组 `26.x` 分支暂为镜像暂缓；本轮口径＝构建验证，实机按线另行排期 |
 
 ## 1. 主模组侧现状（2026-11-29 核对，1.20.1 分支）
 
@@ -79,19 +80,33 @@ jei-for-todolist/
 - 主模组依赖用 `modCompileOnly`，运行期可选；调用隔离在独立桥接类里，仅在能力探测通过时加载，避免主模组缺席时 `NoClassDefFoundError`。
 - 只依赖主模组的公共类（`ClientImportSupport`、`TaskImportPackets.Receipt`），不依赖其内部实现。
 
-## 3. 本轮矩阵
+## 3. 版本矩阵
+
+### 3.1 Stable 1.20.1（已交付）
 
 | 层级 | MC 版本 | 加载器 | 状态 |
 |---|---|---|---|
-| Stable | 1.20.1 | Fabric | 本轮交付（首个发布版本 1.0.0） |
-| Stable | 1.20.1 | Forge | 本轮交付，2026-11-30 实机 PASS |
+| Stable | 1.20.1 | Fabric | 已交付（首个发布版本 1.0.0，尚未发布） |
+| Stable | 1.20.1 | Forge | 已交付，2026-11-30 实机 PASS |
 
-不做的部分：EMI；1.20.2–1.20.6；1.21.x；26.x；NeoForge。原因见附录 A。
+### 3.2 多分支同步矩阵（2026-12-19 启动，构建验证口径）
+
+均自 `1.20.1` HEAD 按同名分支另起；加载器组合对齐主模组同分支；JEI 版本为 Modrinth / blamejared maven 2026-12-19 核实的最新版。
+
+| 分支 | MC | 加载器 | JEI 版本（构件 `jei-<mc>-{common-api,<loader>}`） | Java | Gradle / architectury-loom | 状态 |
+|---|---|---|---|---|---|---|
+| `1.21.1` | 1.21.1 | Fabric + Forge + NeoForge | 19.76.1.484（下限 19.27.0） | 21 | 8.11.1 / 1.13.467 | 构建验证全绿（2026-12-19） |
+| `1.21.9-1.21.11` | 仅 1.21.11 | Fabric + NeoForge | 27.55.0.122（下限 27.3.0） | 21 | 9.5.0 / 1.17.491 | 进行中 |
+| `26.1.x` | 26.1 / 26.1.1 / 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.8.x / 1.17.491 | 待开始（按钮 API 已 javap 实证） |
+| `26.2` | 26.2 | Fabric + NeoForge | 30.48.0.244 | 25 | 9.8.x / 1.17.491 | 待开始（按钮 API 已 javap 实证） |
+| `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.8.x / 1.17.491 | 待开始（按钮 API 已 javap 实证） |
+
+不做并记录原因：`1.20.x`（MC 1.20.2–1.20.6）与 `1.21.x`（MC 1.21.2–1.21.10）——JEI 在这两段停更、无 `addRecipeButtonFactory` 通道，核心功能无法实现；主模组 `26.x` 分支——其代码树目前与 `1.21.9-1.21.11` 无差异镜像、尚非独立 MC 线，待其独立后再评估；EMI 依旧全程不做。`1.21.9-1.21.11` 分支内 JEI 仅覆盖 1.21.11（1.21.9 / 1.21.10 JEI 冻结），故附属在该分支只支持 1.21.11。
 
 ## 4. 分支策略
 
-- 当前 `main` 改名为 `1.20.1`，与主模组同名；本轮单分支维护，Fabric 与 Forge 同分支。
-- 其他版本等主模组同步完成后，再按同名分支另起，不与本轮混排。
+- `1.20.1` 与主模组同名维护，Fabric 与 Forge 同分支；多版本分支按同名另起、不与已交付线混排。
+- 每条分支完成开发并通过构建验证后按分支提交；条目在 `TODO.md` 留「进行中」，全部落地并实机验证后统一移入「已完成」（见 `TODO.md` 维护约定）。
 
 ## 5. 路线
 
@@ -128,6 +143,14 @@ jei-for-todolist/
 ### P2 离线单测
 
 任务 JSON 构建纯逻辑已抽到 `RecipeImportDocumentBuilder` 并补离线自测（2026-12-01，7/7 PASS，挂入 `:common:check`）。
+
+### P0 多分支同步（2026-12-19 启动）
+
+> 状态：进行中。矩阵与口径见 §3.2；每线适配点见 `docs/in-progress/feat-jei-addon.md` 多版本移植章节。
+
+1. 每条分支：前置核对主模组同分支构建参数 → 建分支 → 构建体系换线 → 代码适配（变体组件语法、`Identifier`、键盘 mixin 签名、Toast API、neoforge 模块）→ `:common:check` + 全部加载器 `build` → 文档与提交。
+2. 26.x 三线按钮 API 已于 2026-12-19 javap 实证（附录 A），无需再预检。
+3. 实机验证按线另行排期（实例已具备：1.21.1 三平台，其余线双平台）。
 
 ### P2 发布准备
 
@@ -169,14 +192,22 @@ jei-for-todolist/
 2. 图标与 README 的发布内容。
 3. 主模组 1.4.4 实际发布后复核支持范围声明（若导入包未随 1.4.4 发布，需顺延）。
 
-## 附录 A：版本覆盖背景资料（本轮不排期）
+## 附录 A：版本覆盖背景资料
 
-保留 2026-11-29 的核对结果，供日后恢复多版本规划时参考。
+### A.1 2026-11-29 初版核对（1.20.1 单分支时期）
 
-- **JEI 按钮 API 的覆盖线**：1.20.1（15.38.0+）、1.21 / 1.21.1（19.27.0+）、1.21.11（27.3.0+）、26.1.x / 26.2 / 26.3（首发即有，推断）。
+- **JEI 按钮 API 的覆盖线**：1.20.1（15.38.0+）、1.21 / 1.21.1（19.27.0+）、1.21.11（27.3.0+）、26.1.x / 26.2 / 26.3（首发即有，当时为发布日期推断）。
 - **JEI 已停更、无按钮 API 的线**：1.20.2–1.20.6、1.21.2–1.21.10。
 - **Forge**：JEI 只在 1.20.1、1.21 / 1.21.1 提供；主模组的 Forge 覆盖也只在这两线。
 - **主模组覆盖面**：22 个 MC 版本、44 个「版本 × 加载器」组合（Fabric 22、Forge 6、NeoForge 16）。
-- **JEI API 一致性**：附属用到的 8 个方法在 6 条活跃线上签名一致（签名比对，非编译验证）。
 - **原版键盘入口**：1.20.1 / 1.21.1 为 `keyPress(long,int,int,int,int)`；1.21.11 起为 `keyPress(long,int,KeyEvent)`。滚轮入口 `MouseHandler.onScroll(long,double,double)` 各线一致。
-- **恢复多版本的前置条件**：主模组把导入包、团队导入 v2、标签 / NBT 触发器同步到目标版本分支。
+- ~~恢复多版本的前置条件~~：主模组已把导入包、团队导入 v2、标签 / NBT 触发器同步到目标版本分支（2026-12-14，2026-12-15 全量在线构建补验 PASS）。
+
+### A.2 2026-12-19 多分支实证更新
+
+- **主模组导入 API 全分支字节级一致**（GitHub blob SHA 核验）：`ClientImportSupport` / `TaskImportPackets.Receipt`（7 字段 record）/ 11 个结果码 / 分块阈值 28000×256 / `TaskImporter` 上限与 H2 schema v4（`trigger_target VARCHAR(2048)`）在 1.20.1~26.x 各分支同 blob——附属桥接层与纯逻辑构建器语法之外零适配，编译期可沿用 1.20.1 dev jar。
+- **触发器变体语法是唯一实质移植点**：`id{nbt}` 在 1.21.1+ 全线被主模组 `TriggerTarget.parse` 判非法；改为 `id[组件ID=SNBT,...]`（组件键完整资源 ID、按字典序规范化、空 `[]` 退化为裸 ID），例 `minecraft:potion[minecraft:potion_contents={potion:"minecraft:healing"}]`；`#tag` 不变。附属侧对应 `RecipeTaskJsonBuilder.variantSnapshot`（数据组件补丁整段编码，不筛选键）。
+- **JEI 各线最新版与按钮 API 实证**（Modrinth + blamejared maven 2026-12-19；26.x 三线 `-common-api` jar javap 核验 `addRecipeButtonFactory` / `IRecipeButtonControllerFactory#createButtonController` / `getTagKey` / `getItemStacks` / `getDisplayedItemStack` / `setIcon` / `setActive` / `isSimulate` 签名与 1.20.1 一致）：1.21 / 1.21.1 → 19.76.1.484（Fabric + Forge + NeoForge 三加载器齐发）、1.21.11 → 27.55.0.122（Fabric + NeoForge）、26.1.x → 29.54.0.123、26.2 → 30.48.0.244、26.3 → 31.25.0.136（后四线均 Fabric + NeoForge）。
+- **1.21.11 起 `ResourceLocation` 改名 `net.minecraft.resources.Identifier`**（1.21.9 / 1.21.10 仍为 ResourceLocation；附属在该分支只做 1.21.11 档，直接按 Identifier 编写）。
+- **NeoForge mixin 声明方式**（证据：NeoForge 21.1.219 自身 jar 的 `META-INF/neoforge.mods.toml` 即用 `[[mixins]]` 声明 `neoforge.mixins.json`，其 FML loader 4.0.42 不读 MANIFEST `MixinConfigs`）：附属 neoforge 模块在 `neoforge.mods.toml` 声明 `[[mixins]]`；`loom.platform=neoforge` 项目属性与 `neoForge` 依赖配置（主模组同款写法）触发 loom 的 NeoForge 平台。
+- **构建参数（主模组同分支 gradle.properties / version-matrix.properties 为准）**：1.21.1 → Gradle 8.11.1 + loom 1.13.467 + Forge 52.1.10 + NeoForge 21.1.219 + Fabric API 0.116.9+1.21.1；1.21.9-1.21.11（1.21.11 档）→ Gradle 9.5.0 + loom 1.17.491 + NeoForge 21.11.42 + Fabric API 0.141.6+1.21.11；26.x 三线 → Gradle 9.8.x + loom 1.17.491 + Java 25。

@@ -18,7 +18,7 @@ import net.minecraft.world.item.Items;
 /**
  * JEI 插件入口：todoList 附属模组与 JEI 的全部交互都经由本类。
  *
- * <p>Fabric 经 {@code jei_mod_plugin} entrypoint、Forge 经 {@link JeiPlugin} 注解扫描被 JEI 发现；
+ * <p>Fabric 经 {@code jei_mod_plugin} entrypoint、Forge / NeoForge 经 {@link JeiPlugin} 注解扫描被 JEI 发现；
  * 在 {@link #registerAdvanced(IAdvancedRegistration)} 阶段注册「配方界面生成待办任务」
  * 单按钮（成书图标，数量倍率在悬浮提示中展示与调整；JEI 15.38+ 的
  * {@code addRecipeButtonFactory} 通道，适用于任意模组的配方界面）。</p>
@@ -34,7 +34,7 @@ public class JeiTodoListPlugin implements IModPlugin {
      */
     @Override
     public ResourceLocation getPluginUid() {
-        return new ResourceLocation(MOD_ID, "plugin");
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, "plugin");
     }
 
     /**
