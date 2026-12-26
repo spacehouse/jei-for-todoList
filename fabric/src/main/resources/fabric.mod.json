@@ -18,7 +18,7 @@
     "fabricloader": ">=0.18.1",
     "minecraft": "1.21.1",
     "java": ">=21",
-    "jei": ">=19.27.0"
+    "jei": ">=19.52.0"
   },
   "suggests": {
     "todolist": ">=1.4.3"

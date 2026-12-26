@@ -29,7 +29,7 @@ side = "CLIENT"
 [[dependencies.jei_todolist]]
 modId = "jei"
 mandatory = false
-versionRange = "[19.27.0,)"
+versionRange = "[19.52.0,)"
 ordering = "NONE"
 side = "CLIENT"
 
