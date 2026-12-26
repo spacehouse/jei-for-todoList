@@ -291,4 +291,5 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 构建参数：MC 26.4.1（默认档）+ 26.4 双档矩阵（主模组同源）、FAPI 0.170.1+26.4.1、NeoForge 26.4.1.5-beta（neoforge range `[26.4.1,)`）、loom **1.17.495**（26.4.x 主模组升版）、Gradle 9.5.0、Java 25。
 - JEI 32.5.0.18（26.4 线首代）：minecraft `>=26.4 <26.5` 范围 pin、mezz_config `>=0.7.0`——mezz_config-26.4-fabric 0.7.5 同为范围 pin（**26.1 时代的精确锁单档问题已修复**），双档通用。按钮 API / `getTagKey` javap 预检通过；`ITooltipBuilder.add` 收 `FormattedText`（Component 兼容）、`getSlotViews` 返回 List，均兼容。
 - **JEI 26.4 线不再发布 blamejared maven**（pom/jar 404，仅 Modrinth）：common 编译期 JEI 依赖改本地 jar 供给（`resolveJeiApiJar`：`jei_devlibs` 目录 / `-Pjei_api_jar`，取 `jei-<jei_mc>-fabric-*.jar` 最新——完整 jar 内含全部 API 类），与 `todolist_devlibs` 同款范式；fabric 模块 dev 运行期同源。
-- 构建验证：26.4 / 26.4.1 双档 `:common:check` 7/7 + Fabric / NeoForge build 全绿（2026-12-26）。实机待跑。
+- 构建验证：26.4 / 26.4.1 双档 `:common:check` 7/7 + Fabric / NeoForge build 全绿（2026-12-26）。
+- 实机核心冒烟 2026-12-26 四轮全 PASS（26.4 / 26.4.1 × Fabric / NeoForge，证据 `smoke-reports/20261226-addon-264-verify/`）。过程坑：r16 首次部署把 jar 拷到实例根目录（游戏不加载实例根 jar，`Loading N mods` 清单核对可发现）；SDL 世代 JEI 列表行位置按截图标定且 R 走 PostMessage（keybd_event 失效同 26.3）。
