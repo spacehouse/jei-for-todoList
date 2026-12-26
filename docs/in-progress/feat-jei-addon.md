@@ -267,6 +267,6 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 
 ### 12.6 五线实机验证（2026-12-26）
 
-核心冒烟 11 轮（Quick Play 单机、悬停+R、数字键/滚轮/点击、导入包回执与落库断言），证据 `smoke-reports/20261226-addon-multiline-verify/`（逐轮截图 + log-hits + README）。1.21.1：Fabric PASS、Forge PASS（首把遇 Forge 52.1.10 开局 LootModifierManager 竞态崩、与附属无关，重试通过）、NeoForge 部分验证（[[mixins]] 实证生效、点击链路因实例 loader 21.1.220 < JEI 全线要求的 21.1.238 暂未覆盖，等 loader 升级后补跑）。驱动脚本 `run_line_check.py`（多线参数化，部署在脚本外逐轮显式执行）。
+核心冒烟 11 轮（Quick Play 单机、悬停+R、数字键/滚轮/点击、导入包回执与落库断言），证据 `smoke-reports/20261226-addon-multiline-verify/`（逐轮截图 + log-hits + README）。1.21.1：Fabric PASS、Forge PASS（首把遇 Forge 52.1.10 开局竞态崩、与附属无关，重试通过）、NeoForge PASS（实例升级 NeoForge 21.1.268 后补跑，2026-12-26）。驱动脚本 `run_line_check.py`（多线参数化，部署在脚本外逐轮显式执行）。
 
 实机发现（均已修复并提交）：① 1.21.1 线 JEI 下限低于 getTagKey 引入版本（19.52），中间版本 JEI 点击即崩——元数据提限（0cd1104）；② Fabric Loader 对 Maven 区间写法与 JEI 四段版本号的比较不匹配（模组解析直接失败）——`jei_dependency` 改 `>=` 写法（各分支各自提交）；③ 26.3-NeoForge 特有坑：实例旧任务树使主模组 HUD 大面板盖住 JEI 列表并吃掉鼠标事件，临时 `enableHud=false` 跑完后恢复；④ Forge 52.1.10 开局 LootModifierManager 竞态崩（与附属无关），重试通过；⑤ SDL 世代 `keybd_event` 注入的 R 不再被接收，`PostMessage` 与 `mouse_event` 正常——驱动脚本对 26.3 需用后两者。
