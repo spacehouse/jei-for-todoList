@@ -185,7 +185,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 | 250 ms 时间窗去抖 | 改为只响应释放路径 | §7、§9 |
 | 每次生成一份时间戳文件 | 改为固定单文件覆盖写 | §7 |
 | 三键 / 两键档位方案（×1 / ×10 / ×64） | 改为单按钮 + 悬停调整 | §10 → §11 |
-| 命令直发 `/todo import` 作为主投递通道 | 已降级为兜底（2026-11-29 实现）：主通道改走导入网络包，命令通道保留给旧版主模组与大清单 | `ROADMAP.md` §0、§1 |
+| 命令直发 `/todo import` 作为主投递通道 | 已降级为兜底（2026-11-29 实现）：主通道改走导入网络包，命令通道保留给旧版主模组与大清单 | 本文 §2、§7.1 |
 
 ## 10. 构建与工具链（1.20.1 分支）
 
@@ -227,19 +227,20 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 
 ## 12. 多版本分支移植（2026-12-19 起）
 
-> 背景：主模组导入网络包 / 团队导入 v2 / tag+NBT 触发器 2026-12-14 完成其余八分支同步、2026-12-15 全量在线构建补验 PASS，附属按 `ROADMAP.md` §3.2 矩阵跟进。本轮口径＝构建验证（`:common:check` + 各加载器 `build`），实机按线另行排期。
+> 背景：主模组导入网络包 / 团队导入 v2 / tag+NBT 触发器 2026-12-14 完成其余八分支同步、2026-12-15 全量在线构建补验 PASS，附属按 `ROADMAP.md` §1 矩阵跟进。构建验证 2026-12-19 全绿，实机核心冒烟 2026-12-26 全线 PASS（§12.6）。
 
 ### 12.1 分支矩阵与构建参数
 
 | 分支 | MC | 加载器 | JEI | Java | Gradle / architectury-loom | 验证结论 |
 |---|---|---|---|---|---|---|
-| `1.21.1` | 1.21.1 | Fabric + Forge + NeoForge | 19.76.1.484 | 21 | 8.11.1 / 1.13.467 | 2026-12-19 全绿（`:common:check` 7/7 + 三加载器 build PASS） |
-| `1.21.9-1.21.11` | 仅 1.21.11 | Fabric + NeoForge | 27.55.0.122 | 21 | 9.5.0 / 1.17.491 | 2026-12-19 全绿（自测 7/7 + Fabric / NeoForge build PASS） |
-| `26.1.x` | 26.1 / 26.1.1 / 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.5.0 / 1.17.491 | 2026-12-19 全绿，三档 |
-| `26.2` | 26.2 | Fabric + NeoForge | 30.48.0.244 | 25 | 9.5.0 / 1.17.491 | 待开始 |
-| `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.5.0 / 1.17.491 | 待开始 |
+| `1.21.1` | 1.21.1 | Fabric + Forge + NeoForge | 19.76.1.484 | 21 | 8.11.1 / 1.13.467 | 构建全绿 + 实机核心冒烟三平台 PASS（2026-12-26） |
+| `1.21.9-1.21.11` | 仅 1.21.11 | Fabric + NeoForge | 27.55.0.122 | 21 | 9.5.0 / 1.17.491 | 构建全绿 + 实机核心冒烟双平台 PASS（2026-12-26） |
+| `26.1.x` | 仅 26.1.2 | Fabric + NeoForge | 29.54.0.123 | 25 | 9.5.0 / 1.17.491 | 构建全绿 + 实机核心冒烟双平台 PASS（2026-12-26）；26.1 / 26.1.1 档已收敛 |
+| `26.2` | 26.2 | Fabric + NeoForge | 30.48.0.244 | 25 | 9.5.0 / 1.17.491 | 构建全绿 + 实机核心冒烟双平台 PASS（2026-12-26） |
+| `26.3` | 26.3 | Fabric + NeoForge | 31.25.0.136 | 25 | 9.5.0 / 1.17.491 | 构建全绿 + 实机核心冒烟双平台 PASS（2026-12-26） |
+| `26.4.x` | 26.4 / 26.4.1 | Fabric + NeoForge | 32.5.0.18 | 25 | 9.5.0 / 1.17.495 | 构建全绿（双档）+ 实机核心冒烟四轮 PASS（2026-12-26） |
 
-- `1.20.x`（MC 1.20.2–1.20.6）与 `1.21.x`（MC 1.21.2–1.21.10）不做：JEI 停更无按钮 API。主模组 `26.x` 分支暂为 `1.21.9-1.21.11` 无差异镜像，待独立成线再评估。
+- `1.20.x`（MC 1.20.2–1.20.6）与 `1.21.x`（MC 1.21.2–1.21.10）不做：JEI 停更无按钮 API。主模组 `26.x` 分支独立为 `26.4.x` 线后，附属已于 2026-12-26 同步落地（见 `26.4.x` 分支本文档 §12.7）。
 - `1.21.9-1.21.11` 分支内 JEI 仅覆盖 1.21.11（1.21.9 / 1.21.10 冻结），附属在该分支只支持 1.21.11，metadata pin 精确到 1.21.11。
 
 ### 12.2 每线适配点（as-built）
@@ -251,7 +252,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - **1.21.9-1.21.11 分支移除 forge 模块**：主模组该分支为 common/fabric/neoforge 三模块（forge_supported=false），附属 `settings.gradle.kts` 同步移除 forge。
 - **Toast**：`SystemToastIds` → 内嵌 `SystemToast.SystemToastId`（`PERIODIC_NOTIFICATION` 常量同名保留）；成功路径静默的交互决策不变。
 - **neoforge 模块**（1.21.1 起新增，后续分支复用）：`neoforge/gradle.properties` 声明 `loom.platform=neoforge`；依赖加到 `neoForge` 配置（含 forge 配置名兜底，主模组同款）；`META-INF/neoforge.mods.toml` 用 `[[mixins]]` 声明 mixin 配置——NeoForge 自身 jar 即此做法（其 FML loader 4.0.42 不读 MANIFEST `MixinConfigs`，与 Forge 1.20.1 相反，见 §10）；依赖写法用 NeoForge 21 线的 `type = "required"/"optional"`。
-- **元数据**：`fabric.mod.json` / `mods.toml` 的 minecraft 与 JEI 下限按线更新（JEI 下限 = 各线按钮 API 起点：1.21.1→19.27.0，1.21.11→27.3.0）；`pack.mcmeta` 按主模组同分支取值（1.21.1 → 34）。
+- **元数据**：`fabric.mod.json` / `mods.toml` 的 minecraft 与 JEI 下限按线更新（JEI 下限 = 各线按钮 API 起点：1.21.1→19.52.0（2026-12-26 自 19.27.0 提限至 `getTagKey` 引入版本），1.21.11→27.3.0）；`pack.mcmeta` 按主模组同分支取值（1.21.1 → 34）。
 - **mixin compatibilityLevel**：跟随主模组同分支取值（1.21.1 仍为 JAVA_17）。
 - **sponge-mixin**：按线对齐 fabric-loader 内置版本（1.21.1 → `0.13.3+mixin.0.8.5`，Gradle 缓存可命中）。
 
@@ -274,7 +275,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 
 ### 12.5 JEI 26.x 三线按钮 API 预检（2026-12-19）
 
-下载 `jei-26.1.2-common-api:29.54.0.123`、`jei-26.2-common-api:30.48.0.244`、`jei-26.3-common-api:31.25.0.136`（blamejared maven），javap 核验 `IAdvancedRegistration#addRecipeButtonFactory`、`IRecipeButtonControllerFactory#createButtonController(IRecipeLayoutDrawable<T>)`、`IRecipeSlotView#getTagKey()/getItemStacks()/getDisplayedItemStack()`、`IButtonState#setIcon()/setActive()`、`IJeiUserInput#isSimulate()`——签名与 1.20.1 一致，`ROADMAP.md` 附录 A 的推断升级为实证。
+下载 `jei-26.1.2-common-api:29.54.0.123`、`jei-26.2-common-api:30.48.0.244`、`jei-26.3-common-api:31.25.0.136`（blamejared maven），javap 核验 `IAdvancedRegistration#addRecipeButtonFactory`、`IRecipeButtonControllerFactory#createButtonController(IRecipeLayoutDrawable<T>)`、`IRecipeSlotView#getTagKey()/getItemStacks()/getDisplayedItemStack()`、`IButtonState#setIcon()/setActive()`、`IJeiUserInput#isSimulate()`——签名与 1.20.1 一致，2026-11-29 版本覆盖核对时对 26.x 线的推断升级为实证。
 
 ### 12.6 五线实机验证（2026-12-26）
 
