@@ -275,3 +275,9 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 ### 12.5 JEI 26.x 三线按钮 API 预检（2026-12-19）
 
 下载 `jei-26.1.2-common-api:29.54.0.123`、`jei-26.2-common-api:30.48.0.244`、`jei-26.3-common-api:31.25.0.136`（blamejared maven），javap 核验 `IAdvancedRegistration#addRecipeButtonFactory`、`IRecipeButtonControllerFactory#createButtonController(IRecipeLayoutDrawable<T>)`、`IRecipeSlotView#getTagKey()/getItemStacks()/getDisplayedItemStack()`、`IButtonState#setIcon()/setActive()`、`IJeiUserInput#isSimulate()`——签名与 1.20.1 一致，`ROADMAP.md` 附录 A 的推断升级为实证。
+
+### 12.6 五线实机验证（2026-12-26）
+
+核心冒烟 11 轮（Quick Play 单机、悬停+R、数字键/滚轮/点击、导入包回执与落库断言），证据 `smoke-reports/20261226-addon-multiline-verify/`（逐轮截图 + log-hits + README）。26.1.2 代表档：Fabric PASS、NeoForge PASS（loom-no-remap 无 refmap mixin 实机生效；26.1/26.1.1 未跑）。驱动脚本 `run_line_check.py`（多线参数化，部署在脚本外逐轮显式执行）。
+
+实机发现（均已修复并提交）：① 1.21.1 线 JEI 下限低于 getTagKey 引入版本（19.52），中间版本 JEI 点击即崩——元数据提限（0cd1104）；② Fabric Loader 对 Maven 区间写法与 JEI 四段版本号的比较不匹配（模组解析直接失败）——`jei_dependency` 改 `>=` 写法（各分支各自提交）；③ 26.3-NeoForge 特有坑：实例旧任务树使主模组 HUD 大面板盖住 JEI 列表并吃掉鼠标事件，临时 `enableHud=false` 跑完后恢复；④ Forge 52.1.10 开局 LootModifierManager 竞态崩（与附属无关），重试通过；⑤ SDL 世代 `keybd_event` 注入的 R 不再被接收，`PostMessage` 与 `mouse_event` 正常——驱动脚本对 26.3 需用后两者。
