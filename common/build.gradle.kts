@@ -39,11 +39,43 @@ fun resolveMainModApiJar(): File? {
     }?.maxByOrNull { it.lastModified() }
 }
 
+/**
+ * 解析 JEI 编译期 jar：JEI 26.4 线起不再发布到 blamejared maven（pom/jar 均 404），
+ * 改为本地 jar 供给（与 todolist_devlibs 同款范式）。默认取 jei_devlibs 目录下
+ * `jei-<jei_mc>-fabric-<version>.jar`（完整 JEI jar 内含全部公开 API 类），可用
+ * -Pjei_api_jar=<file> 直接指定。
+ */
+fun resolveJeiApiJar(): File? {
+    val explicit = (project.findProperty("jei_api_jar") as String?)?.trim()
+    if (!explicit.isNullOrEmpty()) {
+        return rootProject.file(explicit).takeIf { it.isFile }
+    }
+    val dir = rootProject.file(
+        (project.findProperty("jei_devlibs") as String?)?.trim()
+            ?: "../smoke-reports/20261226-addon-264-verify/jars"
+    )
+    if (!dir.isDirectory) {
+        return null
+    }
+    return dir.listFiles { file ->
+        file.isFile && file.name.startsWith("jei-$jei_mc-fabric-") && file.name.endsWith(".jar")
+    }?.maxByOrNull { it.lastModified() }
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft_version")
 
     // JEI：编译期只依赖公开 API（26.x 去混淆，JEI 产物即官方名，无需重映射）
-    compileOnly("mezz.jei:jei-$jei_mc-common-api:$jei_version")
+    val jeiApiJar = resolveJeiApiJar()
+    if (jeiApiJar == null) {
+        logger.warn(
+            "未找到 JEI 编译期 jar，JEI 桥接无法编译；请先按 README 下载 JEI 26.4 构件，" +
+                "或用 -Pjei_api_jar=<file> / -Pjei_devlibs=<dir> 指定"
+        )
+    } else {
+        logger.lifecycle("JEI 编译期 API: {}", jeiApiJar)
+        compileOnly(files(jeiApiJar))
+    }
 
     // 主模组公共 API（导入网络包客户端入口）；运行期可选
     val mainModApiJar = resolveMainModApiJar()

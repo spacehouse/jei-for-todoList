@@ -28,8 +28,16 @@ dependencies {
 
     implementation(project(":common"))
 
-    // dev 运行期引入完整 JEI，便于 runClient 调试；发布 jar 不打包
-    runtimeOnly("mezz.jei:jei-$jei_mc-fabric:$jei_version")
+    // dev 运行期引入完整 JEI，便于 runClient 调试；发布 jar 不打包。
+    // JEI 26.4 线不再发布到 blamejared maven，与 common 同源取本地 jar
+    val jeiDevlibs = (project.findProperty("jei_devlibs") as String?)?.trim()
+        ?: "../smoke-reports/20261226-addon-264-verify/jars"
+    val jeiRuntimeJar = rootProject.file(jeiDevlibs).listFiles { f ->
+        f.isFile && f.name.startsWith("jei-$jei_mc-fabric-") && f.name.endsWith(".jar")
+    }?.maxByOrNull { it.lastModified() }
+    if (jeiRuntimeJar != null) {
+        runtimeOnly(files(jeiRuntimeJar))
+    }
 }
 
 tasks.processResources {

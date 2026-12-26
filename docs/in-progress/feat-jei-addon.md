@@ -284,3 +284,11 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 核心冒烟 11 轮（Quick Play 单机、悬停+R、数字键/滚轮/点击、导入包回执与落库断言），证据 `smoke-reports/20261226-addon-multiline-verify/`（逐轮截图 + log-hits + README）。26.3：Fabric PASS、NeoForge PASS（SDL 输入世代：shortcutKey 域数字键、滚轮、点击全链路实机生效）。驱动脚本 `run_line_check.py`（多线参数化，部署在脚本外逐轮显式执行）。
 
 实机发现（均已修复并提交）：① 1.21.1 线 JEI 下限低于 getTagKey 引入版本（19.52），中间版本 JEI 点击即崩——元数据提限（0cd1104）；② Fabric Loader 对 Maven 区间写法与 JEI 四段版本号的比较不匹配（模组解析直接失败）——`jei_dependency` 改 `>=` 写法（各分支各自提交）；③ 26.3-NeoForge 特有坑：实例旧任务树使主模组 HUD 大面板盖住 JEI 列表并吃掉鼠标事件，临时 `enableHud=false` 跑完后恢复；④ Forge 52.1.10 开局 LootModifierManager 竞态崩（与附属无关），重试通过；⑤ SDL 世代 `keybd_event` 注入的 R 不再被接收，`PostMessage` 与 `mouse_event` 正常——驱动脚本对 26.3 需用后两者。
+
+### 12.7 26.4.x 线（2026-12-26）
+
+- 主模组 `26.4.x` 分支已适配 MC 26.4 / 26.4.1 双端（680431f）。附属自 26.3 切出，**源码零改动**——26.4.1 merged jar javap 实证：`keyPress(long,int,KeyEvent)` / `onScroll(JDD)V` / `Gui.toastManager()` / `getComponentsPatch().split()` / `Identifier` / `InputConstants`（SDL 扫描码域常量同值）全部与 26.3 一致。
+- 构建参数：MC 26.4.1（默认档）+ 26.4 双档矩阵（主模组同源）、FAPI 0.170.1+26.4.1、NeoForge 26.4.1.5-beta（neoforge range `[26.4.1,)`）、loom **1.17.495**（26.4.x 主模组升版）、Gradle 9.5.0、Java 25。
+- JEI 32.5.0.18（26.4 线首代）：minecraft `>=26.4 <26.5` 范围 pin、mezz_config `>=0.7.0`——mezz_config-26.4-fabric 0.7.5 同为范围 pin（**26.1 时代的精确锁单档问题已修复**），双档通用。按钮 API / `getTagKey` javap 预检通过；`ITooltipBuilder.add` 收 `FormattedText`（Component 兼容）、`getSlotViews` 返回 List，均兼容。
+- **JEI 26.4 线不再发布 blamejared maven**（pom/jar 404，仅 Modrinth）：common 编译期 JEI 依赖改本地 jar 供给（`resolveJeiApiJar`：`jei_devlibs` 目录 / `-Pjei_api_jar`，取 `jei-<jei_mc>-fabric-*.jar` 最新——完整 jar 内含全部 API 类），与 `todolist_devlibs` 同款范式；fabric 模块 dev 运行期同源。
+- 构建验证：26.4 / 26.4.1 双档 `:common:check` 7/7 + Fabric / NeoForge build 全绿（2026-12-26）。实机待跑。
