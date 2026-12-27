@@ -11,6 +11,7 @@ remappedSrc/
 *.ipr
 *.iws
 .vscode/
+.zcode/
 bin/
 .classpath
 .project
