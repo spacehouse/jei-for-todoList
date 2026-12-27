@@ -21,6 +21,6 @@
     "jei": ">=27.3.0"
   },
   "suggests": {
-    "todolist": ">=1.4.3"
+    "todolist": ">=1.4.4"
   }
 }
