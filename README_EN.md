@@ -43,7 +43,7 @@ Loader versions are the ones used in the in-game test environments; older versio
 | Fabric | Fabric Loader 0.19.5+, Fabric API 0.161.0+26.2 | |
 | NeoForge | 26.2.0.93 (declared range 26.2+) | |
 | JEI | 30.48.0+ | Required. The recipe button API has been available since the first JEI release on this line; tested with 30.48.0.244 |
-| todoList | The build for this Minecraft version | Optional but strongly recommended. Automatic import needs a todoList build that includes the task-import network packet (1.4.4 or later on the 1.20.1 line; use the latest build for this Minecraft version on other lines). If it is missing or too old, the add-on falls back to file + command |
+| todoList | **1.4.4 or later** | Optional but strongly recommended. The task-import network packet shipped with todoList 1.4.4. If the mod is missing, the add-on falls back to file + command; on Forge / NeoForge, a todoList version older than 1.4.4 is rejected at load time |
 
 This add-on is **client-side only**: put it in the client's `mods` folder. Servers do not need it (they only need todoList and JEI as desired).
 
