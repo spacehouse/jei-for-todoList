@@ -17,19 +17,19 @@ A JEI add-on for [todoList](https://github.com/spacehouse/todoList): one button 
 
 ## Screenshots
 
-The screenshots below were taken on 26.4 / Fabric with the game language set to Chinese. They were captured between December 24 and 26, when vanilla renders chests as wrapped presents. In English the tooltip reads "Generate todoList tasks" and "Target quantity N (adjust via scroll wheel, up/down arrows, number keys)", and the HUD rows read "Collect Chest ×2" and "Collect Any Planks ×16".
+The screenshots below were taken on 26.4 / Fabric with the game language set to English.
 
 **① Hover the button**: the tooltip shows the button name on the first line and the current quantity on the second (1 by default)
 
-![The generate button on JEI's recipe screen and its tooltip](docs/images/usage-1-hover.png)
+![The generate button on JEI's recipe screen and its tooltip](docs/images/usage-1-hover-en.png)
 
 **② Keep hovering and scroll up one notch**: the quantity becomes 2
 
-![The tooltip after adjusting the quantity](docs/images/usage-2-quantity.png)
+![The tooltip after adjusting the quantity](docs/images/usage-2-quantity-en.png)
 
 **③ Click the button**: the tasks are imported into todoList right away, and the HUD in the top-right corner shows the parent task "Collect Chest ×2" with the sub-task "Collect Any Planks ×16". Nothing pops up on success; the refreshed HUD is the feedback
 
-![The generated tasks in the HUD](docs/images/usage-3-hud.png)
+![The generated tasks in the HUD](docs/images/usage-3-hud-en.png)
 
 ## Installation
 
