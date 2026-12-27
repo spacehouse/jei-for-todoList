@@ -36,7 +36,7 @@ side = "CLIENT"
 [[dependencies.jei_todolist]]
 modId = "todolist"
 mandatory = false
-# 支持范围为 1.4.4+（文档声明）；元数据不硬锁版本，1.4.3 仍可加载并走命令兜底通道
-versionRange = "[1.4.3,)"
+# 支持范围为 1.4.4+（主模组 1.4.4 于 2026-12-26 发布，含任务导入网络包）；低于此版本拒绝加载，不再降级兜底
+versionRange = "[1.4.4,)"
 ordering = "NONE"
 side = "CLIENT"

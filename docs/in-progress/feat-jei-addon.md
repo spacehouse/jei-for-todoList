@@ -163,7 +163,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 4. **tag 与 NBT 变体**：已按配方生成 `#tag` / `id{nbt}`，需要主模组 1.4.4+（触发器与标题 markup 同时支持）。旧版主模组会按裸字符串落库但永不匹配，属未支持版本。
 5. **单条配方粒度**：只生成目标物与直接材料，不展开深层材料。
 6. **仅个人任务**：导入包当前按个人任务落库。主模组导入格式 v2 已支持团队作用域，附属侧待做项目选择与权限提示。
-7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（导入包随该版本发布）。本地开发 jar 的版本号仍为 1.4.3，按版本号门控不可靠，运行时改用能力探测（能否加载 `ClientImportSupport` 且通道可用），失败则回退命令通道；1.4.4 实际发布后复核声明。元数据不硬锁版本（Forge 依赖下限 1.4.3），避免 1.4.3 上直接拒绝加载。
+7. **主模组版本依赖**：主模组最低支持版本为 1.4.4（任务导入网络包与标签 / 变体触发器随该版本发布，2026-12-26 已在全部版本线发布）。附属元数据声明下限 1.4.4（Fabric `suggests` `>=1.4.4`；Forge / NeoForge 为带版本区间的可选依赖 `[1.4.4,)`，低于即拒绝加载，不再降级兜底）。运行时仍按能力探测而非版本号（能否加载 `ClientImportSupport` 且通道可用）：开发构建的版本号可能滞后或超前，失败则回退命令通道。
 8. **Forge 按钮状态**：Forge 侧按钮的 active 会被重置为 false（提示框正常但点击不派发）。控制器在 tick 与悬浮期间恢复 active；2026-11-30 Forge 实机 PASS。
 9. **JEI Forge 与 Forge 版本组合**：JEI Forge 15.75.0.244 + Forge 47.2.0 在 JEI 自身的 mod 名 tooltip 路径报一次 `NoSuchMethodError`（JEI 捕获后继续，不影响附属）。升级 Forge 或换 JEI 版本可消除。
 10. **Forge 专用服联机**：Forge 握手要求两端网络渠道一致（JEI 的硬依赖 `mezz_config` 在客户端注册了渠道），服务端须同装 JEI + `mezz_config`；且 Forge 客户端须经服务器列表 ping 才走 modded 握手。2026-12-01 未能在本机直启环境下跑通，记为未覆盖；跨 TCP 导入包链路已由 Fabric 专用服覆盖。
@@ -197,7 +197,7 @@ JEI 创建配方布局 ──► RecipeTodoButtonFactory ──► RecipeTodoBut
 - 离线自测：`:common:recipeTaskJsonTest`（`RecipeImportDocumentBuilderTestMain`，无外部测试框架）已挂入 `:common:check`，`build` 会一并执行。
 - 依赖：`common` 用 `modCompileOnly` 引 `jei-1.20.1-common-api`；`fabric` 用 `modRuntimeOnly` 引 `jei-1.20.1-fabric`（dev 运行期便于调试），版本取 `gradle.properties` 的 `jei_version`，仓库为 maven.blamejared.com。Forge 侧不需要 JEI 参与编译（JEI 相关代码都在 common）。
 - 主模组依赖：`compileOnly` 引主模组 common dev jar（`ClientImportSupport`、`TaskImportPackets.Receipt`），运行期可选；调用隔离在独立桥接类，主模组缺席时不加载。路径由 `gradle.properties` 的 `todolist_devlibs` 指定，可用 `-Ptodolist_api_jar` 覆盖。Forge 侧无法绕开该依赖，原因见 §7.1。
-- 本地联调（2026-11-29 已确认可用）：主模组本地构建的三个 dev jar（`common` / `fabric` / `forge` 的 `build/devlibs/*-1.4.3-dev.jar`）均已含 `ClientImportSupport` 与 `TaskImportPackets`。编译期指向 devlibs，运行期把生产 jar 或 dev jar 放入测试实例 mods。对外声明的最低主模组版本为 1.4.4；**运行时用能力探测而非版本号**——本地 jar 版本号仍是 1.4.3，能加载 `ClientImportSupport` 且 `isAvailable()` 为真才走包通道。元数据不硬锁版本（Fabric `suggests` 与 Forge 依赖下限均为 1.4.3），避免 1.4.3 上直接拒绝加载。
+- 本地联调（2026-11-29 已确认可用）：主模组本地构建的 dev jar（`common` / `fabric` / `forge` 的 `build/devlibs/*-dev.jar`）均含 `ClientImportSupport` 与 `TaskImportPackets`。编译期指向 devlibs，运行期把生产 jar 或 dev jar 放入测试实例 mods。对外声明的最低主模组版本为 1.4.4（元数据自 2026-12-27 起同步声明 1.4.4）；**运行时用能力探测而非版本号**——能加载 `ClientImportSupport` 且 `isAvailable()` 为真才走包通道。
 - 产物：`fabric/build/libs/jei-for-todolist-fabric-1.20.1-<ver>.jar`、`forge/build/libs/jei-for-todolist-forge-1.20.1-<ver>.jar`。
 - mixin：各加载器模块 `loom { mixin { useLegacyMixinAp = true } }` 必须显式开启——loom 1.17 起默认关闭，不开启就不生成 refmap。Fabric refmap 生成 intermediary 映射，Forge 生成 SRG（官方类名 + `m_*` 方法名）。注入目标描述符必须与实际方法一致：`KeyboardHandler.keyPress` 实为 `(JIIII)V` 五参。
 - 资源：`common/src/main/resources/pack.mcmeta` 必须有，否则 Forge 启动会提示「未能加载有效的 ResourcePackInfo」。
