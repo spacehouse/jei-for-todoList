@@ -4,6 +4,7 @@ out/
 classes/
 run/
 remappedSrc/
+/dist/
 
 .idea/
 *.iml
