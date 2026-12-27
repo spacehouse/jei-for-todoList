@@ -30,6 +30,7 @@
 
 ## 已完成
 
+- 【chore】主模组版本要求提升为 1.4.4 及以上（2026-12-27）：主模组 1.4.4 已于 2026-12-26 在全部版本线发布（`v1.4.4-mc*` tag）。附属元数据下限由 1.4.3 提到 1.4.4（Fabric `suggests` `>=1.4.4`；Forge / NeoForge `[1.4.4,)`，低于即拒绝加载而非降级兜底）；运行时能力探测逻辑不变；README 中英文版、ROADMAP 与设计文档同步更新，原「1.4.4 发布后复核」事项关闭。本分支构建验证：Fabric / NeoForge 离线重建通过（`:common:check` 自测 7/7），已更新 `dist/`；Forge 未重建——`forge-1.21.1-52.1.10-userdev.jar` 的离线缓存已过期（`No cached version available for offline mode`），需联网重建
 - 【docs】重写 README、精简 ROADMAP、整理 TODO（2026-12-27）：README 补功能、截图（各线实机截图裁剪，存 `docs/images/`）、安装与使用说明、生成规则、兜底通道、版本矩阵与构建入口，并提供英文版 `README_EN.md`；ROADMAP 只保留版本矩阵、路线、验证覆盖、约束与待定项，历史决策与过程记录归位到设计文档与主仓库文档；TODO 合并「进行中」条目，多版本同步移入「已完成」
 - 【feat】多版本分支同步（2026-12-19 立项，2026-12-26 完成）：六条分支（`1.21.1`、`1.21.9-1.21.11`、`26.1.x`、`26.2`、`26.3`、`26.4.x`）均自 `1.20.1` 或近线切出，构建全绿（`:common:check` 7/7 + 各加载器 `build`），实机核心冒烟 15 轮全部 PASS（五线 11 轮 + 26.4 线 4 轮），六条分支已推送 origin。证据 `smoke-reports/20261226-addon-multiline-verify/`、`smoke-reports/20261226-addon-264-verify/`。本分支 `1.21.1` 的适配点：构建体系换线（Gradle 8.11.1 / architectury-loom 1.13.467 / Java 21）；变体目标改 1.21 组件语法 `id[组件ID=SNBT,...]`；`ResourceLocation.fromNamespaceAndPath`；Toast 改 `SystemToastId`；新增 neoforge 模块；JEI 下限提至 19.52.0（`getTagKey` 引入版本，中间版本点击即崩）
 

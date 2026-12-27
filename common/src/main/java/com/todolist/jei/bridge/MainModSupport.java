@@ -9,7 +9,7 @@ import java.util.function.Consumer;
 /**
  * 主模组能力探测与调用入口：所有跨模组调用都先做存在性判断，再进入隔离桥。
  *
- * <p>用能力探测而不是版本号：主模组本地构建的版本号仍为 1.4.3，导入包却已包含在内，
+ * <p>元数据声明的主模组下限是 1.4.4，运行时仍用能力探测而不是版本号：开发构建的版本号可能滞后或超前，
  * 按版本号判断会误判。实际门槛是「能否加载 {@code ClientImportSupport} 且通道可用」。</p>
  */
 public final class MainModSupport {

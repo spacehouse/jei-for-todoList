@@ -44,7 +44,7 @@ Loader versions are the ones used in the in-game test environments; older versio
 | Forge | 52.1.10 (declared range 52+) | |
 | NeoForge | 21.1.268 (declared range 21.1+; JEI 19.76 requires 21.1.238 or later) | |
 | JEI | 19.52.0+ | Required. The recipe button API has been available since 19.27.0, but tag detection uses `getTagKey()`, which was added in 19.52.0, and clicking crashes on older builds, so the minimum is 19.52.0; tested with 19.76.1.484 |
-| todoList | The build for this Minecraft version | Optional but strongly recommended. Automatic import needs a todoList build that includes the task-import network packet (1.4.4 or later on the 1.20.1 line; use the latest build for this Minecraft version on other lines). If it is missing or too old, the add-on falls back to file + command |
+| todoList | **1.4.4 or later** | Optional but strongly recommended. The task-import network packet shipped with todoList 1.4.4. If the mod is missing, the add-on falls back to file + command; on Forge / NeoForge, a todoList version older than 1.4.4 is rejected at load time |
 
 This add-on is **client-side only**: put it in the client's `mods` folder. Servers do not need it (they only need todoList and JEI as desired).
 
