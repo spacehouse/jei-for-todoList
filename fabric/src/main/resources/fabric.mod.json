@@ -21,6 +21,6 @@
     "jei": "${jei_dependency}"
   },
   "suggests": {
-    "todolist": ">=1.4.3"
+    "todolist": ">=1.4.4"
   }
 }
