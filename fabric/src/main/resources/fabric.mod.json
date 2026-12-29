@@ -4,6 +4,7 @@
   "version": "${version}",
   "name": "JEI for todoList",
   "description": "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。Generate todoList collect tasks from JEI recipe screens.",
+  "icon": "assets/jei_todolist/icon.png",
   "authors": ["xiaoyu"],
   "license": "MIT",
   "environment": "client",
