@@ -161,10 +161,11 @@ Add `--offline` when the dependencies are already cached.
 
 ## Documentation
 
-The documents below are written in Chinese.
+The documents below are written in Chinese unless noted otherwise.
 
 - [TODO.md](TODO.md): task overview (in progress / pending sync / planned / done / dropped)
 - [ROADMAP.md](ROADMAP.md): version matrix, roadmap, test coverage and open questions
+- [CHANGELOG.md](CHANGELOG.md) / [CHANGELOG_EN.md](CHANGELOG_EN.md): version history
 - [docs/](docs/README.md): the as-built design document `docs/in-progress/feat-jei-addon.md` (interaction spec, generation rules, delivery channels, rejected approaches, build notes, porting notes per version line (§12))
 - The main repository [todoList](https://github.com/spacehouse/todoList): the add-on's review notes and round-by-round in-game test records are in the main repo's `docs/in-progress/feat-jei-addon.md`
 

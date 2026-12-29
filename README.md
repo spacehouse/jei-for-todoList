@@ -163,6 +163,7 @@
 
 - [TODO.md](TODO.md)：待办总览（进行中 / 待同步 / 计划中 / 已完成 / 已废弃）
 - [ROADMAP.md](ROADMAP.md)：版本矩阵、路线、验证覆盖、待定项
+- [CHANGELOG.md](CHANGELOG.md) / [CHANGELOG_EN.md](CHANGELOG_EN.md)：版本变更记录
 - [docs/](docs/README.md)：现行设计文档 `docs/in-progress/feat-jei-addon.md`（交互定稿、生成规则、投递通道、已排除的技术路线、构建要点、多版本移植适配点（§12））
 - 主仓库 [todoList](https://github.com/spacehouse/todoList)：附属的立项评审与逐轮实机验证记录在主仓库 `docs/in-progress/feat-jei-addon.md`
 
