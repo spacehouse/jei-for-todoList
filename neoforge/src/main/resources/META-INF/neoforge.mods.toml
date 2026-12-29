@@ -6,6 +6,7 @@ license = "MIT"
 modId = "jei_todolist"
 version = "${version}"
 displayName = "JEI for todoList"
+logoFile = "assets/jei_todolist/icon.png"
 authors = "xiaoyu"
 description = "在 JEI 配方界面一键生成 todoList 收集任务（todoList 附属模组）。"
 
