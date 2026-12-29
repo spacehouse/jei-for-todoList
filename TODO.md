@@ -2,7 +2,7 @@
 
 本文用于记录 jei-for-todolist（todoList 主模组的 JEI 附属）的整体改动状态，按 `进行中`、`待同步`、`计划中`、`已完成`、`已废弃` 五类维护，分区口径与主仓库 `todoList/TODO.md` 一致。附属自身的待办以本文为准；需要主模组配合的能力只在条目里注明依赖，由主仓库 TODO 立项，本文不重复列。版本矩阵与路线见 `ROADMAP.md`，使用说明见 `README.md`。
 
-更新日期：`2026-12-27`
+更新日期：`2026-12-30`
 
 ## 进行中
 
@@ -23,13 +23,14 @@
 > 新需求进入本区前需先通过「需求准入三问」（见文末维护约定）。
 
 - 【fix】数量文案与语义不一致（P1，2026-12-01 用户决定暂不处理）：提示写「目标数量 N」，N 实为配方执行次数，单次产出大于 1 时结果与文案不符，需定改文案还是改语义
-- 【chore】发布准备（P2，暂缓）：2026-12-05 用户决定暂不发布，本项保持未启动，以下为恢复时的既定方案——首个发布版本 1.0.0；主模组最低支持版本 1.4.4；参照主模组走 CurseForge + Modrinth，`v*` tag 触发 GitHub Actions；发布命名按主模组格式 `<name>-v<ver>-mc<mc>-<loader>`；暂不随主模组同批上架，独立发布
+- 【chore】发布准备（P2，暂缓）：2026-12-05 用户决定暂不发布，本项保持未启动，以下为恢复时的既定方案——首个发布版本 1.0.0；主模组最低支持版本 1.4.4；参照主模组走 CurseForge + Modrinth，`v*` tag 触发 GitHub Actions；发布命名按主模组格式 `<name>-v<ver>-mc<mc>-<loader>`；暂不随主模组同批上架，独立发布；release 流水线参照主仓库 `.github/workflows/release.yml`（校验 tag 与 `gradle.properties` 版本一致、按版本从 `CHANGELOG.md` 提取发布说明、发布 GitHub Release 与 Modrinth / CurseForge）；发布前把 CHANGELOG 的 `[Unreleased]` 转为 `[1.0.0] - 日期`；CI 构建还需解决主模组编译期 dev jar 来源（当前依赖本机 `../todoList/common/build/devlibs`）与 26.4.x 的 JEI 本地 jar，并先创建 Modrinth / CurseForge 项目页取得项目 ID 与 token secret
 - 【feat】团队作用域：主模组导入格式 v2 已支持团队导入（`scope: "team"` + 项目选择器，协议不变），附属需要项目选择 UI 与项目角色权限提示
 - 【feat】深层材料展开：借 JEI 完整配方索引按输出反查递归，复用主模组语义规则表 + 简化确认界面
 - 【feat】与已有收集任务去重：需主模组侧先定语义（主模组材料反推 §10 遗留问题 1）
 
 ## 已完成
 
+- 【docs】补充变更日志 CHANGELOG（2026-12-30）：新增 `CHANGELOG.md` / `CHANGELOG_EN.md`，格式沿用主仓库（中英文两份、按版本分节、日期 `YYYY-MM-DD`）；1.0.0 的内容先记在 `[Unreleased]`，发布时改为 `[1.0.0] - 日期` 供 release 流水线按版本提取发布说明；README 中英文版「文档」区补充链接
 - 【chore】添加模组图标（2026-12-29）：图标以主模组 `icon.png` 原图打底（深灰底、彩色像素簇与白框绿对勾原样保留），右下角压一枚 JEI 角标（绿框白底 + 像素 J），存 `common/src/main/resources/assets/jei_todolist/icon.png`（960×960 PNG）；Fabric `fabric.mod.json` 声明 `icon`，Forge `mods.toml` 声明 `logoFile`，模组列表与平台页可显示。本分支构建验证：Fabric、Forge 离线 `build` 通过，两个 jar 均含 `assets/jei_todolist/icon.png`，已更新 `dist/`
 - 【chore】主模组版本要求提升为 1.4.4 及以上（2026-12-27）：主模组 1.4.4 已于 2026-12-26 在全部版本线发布（`v1.4.4-mc*` tag）。附属元数据下限由 1.4.3 提到 1.4.4（Fabric `suggests` `>=1.4.4`；Forge / NeoForge `[1.4.4,)`，低于即拒绝加载而非降级兜底）；运行时能力探测逻辑不变；README 中英文版、ROADMAP 与设计文档同步更新，原「1.4.4 发布后复核」事项关闭。本分支构建验证：Fabric 离线重建通过（`:common:check` 自测 7/7）；Forge 离线不可用（Loom 判定 Forge 补丁缓存过期、需重跑 MCP 流水线，其中 `downloadClientMappings`（Mojang 官方映射）在 `--offline` 下拿不到），经用户同意后联网重建通过；两者均已更新 `dist/`
 - 【docs】重写 README、精简 ROADMAP、整理 TODO（2026-12-27）：README 补功能、截图（各线实机截图裁剪，存 `docs/images/`）、安装与使用说明、生成规则、兜底通道、版本矩阵与构建入口，并提供英文版 `README_EN.md`；ROADMAP 只保留版本矩阵、路线、验证覆盖、约束与待定项，历史决策与过程记录归位到设计文档与主仓库文档；TODO 合并「进行中」条目，多版本同步移入「已完成」
